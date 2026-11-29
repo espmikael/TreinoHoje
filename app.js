@@ -1473,11 +1473,96 @@ function painelHist(soDet){
       <div class="card hp-det ${histEx ? '' : 'auto'}">${det}</div></div>`
     : '<div class="card"><p class="chart-vazio">Registre cargas para ver a evolução dos exercícios.</p></div>';
   if(soDet) return det ? `<div class="hp-tela">${det}</div>` : '';
-  return `<div class="hp-topo">${filtros}</div>${numsHtml}${destHtml}
+  return `${painelPC()}<div class="hp-topo">${filtros}</div>${numsHtml}${destHtml}
     <div class="hp-duo"><div class="card"><p class="rot">Semana a semana</p>${semHtml}</div>
       <div class="card"><p class="rot">Séries por músculo · média por semana</p>${volHtml}</div></div>
     ${cargasHtml ? `<div class="metas-grid">${cargasHtml}</div>` : ''}
     <div class="sec"><span>Exercícios</span><span>${info.length}</span></div>${exHtml}`;
+}
+
+/* ===== só no computador: painel de dados (oculto no celular via CSS) ===== */
+function painelPC(){
+  const agora = new Date(), hojeISO = diaISO(agora);
+  const gymS = academia(), runs = db.sessoes.filter(s => s.tipo === 'corrida').sort((a, b) => new Date(a.data) - new Date(b.data));
+  const card = (rot, n, sub) => `<div class="card pc-kpi"><p class="rot">${rot}</p><b>${n}</b><span>${sub}</span></div>`;
+  /* 1 · números de consulta */
+  const ult = gymS[gymS.length - 1];
+  const dU = ult ? diasEntre(new Date(ult.data), agora) : null;
+  const iN = intervaloNormal();
+  const k1 = card('Último treino', dU === null ? '—' : dU === 0 ? 'hoje' : dU === 1 ? 'ontem' : `há ${dU} dias`,
+    iN ? `você costuma treinar a cada ${fmtNum(Math.round(iN.media * 10) / 10)} dias` : ult ? fmtData(ult.data) : 'nenhum treino ainda');
+  let k2 = '';
+  if(temMetaSemanal()){
+    const sq = sequencia(); let rec = 0, run = 0;
+    if(gymS.length || runs.length){ const d = segunda(new Date(db.sessoes[0].data)), fim = segunda(agora);
+      for(; d <= fim; d.setDate(d.getDate() + 7)){ if(semanaNaMeta(d)) { run++; rec = Math.max(rec, run); } else if(d < fim) run = 0; } }
+    k2 = card('Sequência', `${sq} ${plural(sq, 'semana', 'semanas')}`, sq && sq >= rec ? 'batendo a meta · é o seu recorde' : `batendo a meta · recorde: ${rec} ${plural(rec, 'semana', 'semanas')}`);
+  }
+  const iniAno = new Date(agora.getFullYear(), 0, 1);
+  const gAno = gymS.filter(s => new Date(s.data) >= iniAno), rAno = runs.filter(s => new Date(s.data) >= iniAno);
+  const semAno = Math.max(1, (agora - Math.max(iniAno, new Date(db.sessoes[0].data))) / (7 * DIA));
+  const k3 = card(`Treinos em ${agora.getFullYear()}`, gAno.length, `média de ${fmtNum(Math.round(gAno.length / semAno * 10) / 10)} por semana`);
+  const kmAno = rAno.reduce((a, s) => a + (num(s.corrida?.km) || 0), 0);
+  const k4 = card(`Corrida em ${agora.getFullYear()}`, `${fmtNum(Math.round(kmAno * 10) / 10)}<small> km</small>`, `${rAno.length} ${plural(rAno.length, 'corrida', 'corridas')}`);
+  /* 2 · calendário dos últimos 6 meses */
+  const SEM = 26, porDia = {};
+  db.sessoes.forEach(s => { const k = diaISO(new Date(s.data)); (porDia[k] = porDia[k] || []).push(s.tipo); });
+  const ini = segunda(agora); ini.setDate(ini.getDate() - 7 * (SEM - 1));
+  const C = 15, G = 4, X0 = 30, Y0 = 20;
+  let cel = '', meses = '', mesAnt = -1, nDias = 0;
+  for(let w = 0; w < SEM; w++) for(let r = 0; r < 7; r++){
+    const d = new Date(ini); d.setDate(d.getDate() + w * 7 + r); if(d > agora) continue;
+    const k = diaISO(d), ts = porDia[k] || [], x = X0 + w * (C + G), y = Y0 + r * (C + G);
+    if(r === 0 && d.getMonth() !== mesAnt){ mesAnt = d.getMonth(); meses += `<text x="${x}" y="12">${d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</text>`; }
+    const gym = ts.find(t => t !== 'corrida'), cor = ts.includes('corrida');
+    if(ts.length) nDias++;
+    const tit = `${fmtData(d)}${ts.length ? ' · ' + ts.map(t => t === 'corrida' ? 'corrida' : t === LIVRE ? 'livre' : 'treino ' + t).join(' + ') : ''}`;
+    cel += `<rect x="${x}" y="${y}" width="${C}" height="${C}" rx="4" class="${ts.length ? '' : 'v'}${k === hojeISO ? ' hj' : ''}"${gym ? ` style="fill:${tomDe(gym)[0]}"` : cor ? ` style="fill:${tomDe('corrida')[0]}"` : ''}><title>${tit}</title></rect>`;
+    if(gym && cor) cel += `<circle cx="${x + C - 3.5}" cy="${y + 3.5}" r="2.6" style="fill:${tomDe('corrida')[0]}"/>`;
+  }
+  const rotDia = ['seg', '', 'qua', '', 'sex', '', 'dom'].map((t, r) => t ? `<text x="0" y="${Y0 + r * (C + G) + 11}">${t}</text>` : '').join('');
+  const W = X0 + SEM * (C + G), H = Y0 + 7 * (C + G);
+  const tipos = [...new Set(gymS.filter(s => new Date(s.data) >= ini).map(s => s.tipo))].sort();
+  const leg = [...tipos.map(t => [t === LIVRE ? 'Livre' : 'Treino ' + t, tomDe(t)[0]]), ['Corrida', tomDe('corrida')[0]]].map(([t, c]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('');
+  const cal = `<div class="card pc-cal"><div class="pc-cab"><p class="rot">Últimos 6 meses</p><span class="cs">${nDias} dias com treino</span></div>
+    <svg viewBox="0 0 ${W} ${H}" class="pc-heat">${meses}${rotDia}${cel}</svg><div class="pc-leg">${leg}</div></div>`;
+  /* 3 · dias da semana em que você treina (6 meses) */
+  const porSem = [0, 0, 0, 0, 0, 0, 0];
+  Object.entries(porDia).forEach(([k, ts]) => { const d = dataDeISO(k); if(d >= ini) porSem[(d.getDay() + 6) % 7]++; });
+  const mxS = Math.max(1, ...porSem);
+  const dsem = `<div class="card pc-dsem"><p class="rot">Dias em que você treina</p><div class="pc-barras">${porSem.map((n, i) =>
+    `<div><b>${n}</b><i style="height:${Math.round(n / mxS * 100)}%"></i><span>${['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'][i]}</span></div>`).join('')}</div><span class="cs">últimos 6 meses, academia e corrida</span></div>`;
+  /* 4 · corrida: km por semana, pace e recordes */
+  let corr = '';
+  if(runs.length){
+    const NS = 16, iniS = segunda(agora); iniS.setDate(iniS.getDate() - 7 * (NS - 1));
+    const kmS = Array.from({ length: NS }, (_, i) => { const a = new Date(iniS); a.setDate(a.getDate() + 7 * i); const b = new Date(a); b.setDate(b.getDate() + 7);
+      return { a, km: runs.filter(s => new Date(s.data) >= a && new Date(s.data) < b).reduce((t, s) => t + (num(s.corrida?.km) || 0), 0) }; });
+    const mxK = Math.max(1, ...kmS.map(x => x.km));
+    const BW = 22, BG = 8, BH = 170, bW = NS * (BW + BG);
+    const barras = kmS.map((x, i) => { const h = x.km / mxK * BH; return `<rect x="${i * (BW + BG)}" y="${BH - h + 16}" width="${BW}" height="${Math.max(h, x.km ? 2 : 0)}" rx="4"><title>semana de ${fmtData(x.a)} · ${fmtNum(Math.round(x.km * 10) / 10)} km</title></rect>${x.km ? `<text x="${i * (BW + BG) + BW / 2}" y="${BH - h + 11}">${fmtNum(Math.round(x.km))}</text>` : ''}`; }).join('')
+      + `<text class="ax ini" x="0" y="${BH + 32}">${fmtData(kmS[0].a)}</text><text class="ax fim" x="${bW - BG}" y="${BH + 32}">esta semana</text>`;
+    const pts = runs.filter(s => num(s.corrida?.km) && num(s.corrida?.min)).slice(-12).map(s => ({ d: s.data, p: num(s.corrida.min) / num(s.corrida.km), km: num(s.corrida.km) }));
+    let paceSvg = '<p class="cs">Registre tempo e distância para ver o pace.</p>';
+    if(pts.length >= 2){
+      const PW = 360, PH = 170, mn = Math.min(...pts.map(p => p.p)), mx = Math.max(...pts.map(p => p.p)), rg = (mx - mn) || 1;
+      const xy = pts.map((p, i) => [i / (pts.length - 1) * PW, 14 + (p.p - mn) / rg * (PH - 28)]);
+      const fp = v => `${Math.floor(v)}:${pad2(Math.round(v % 1 * 60))}`;
+      paceSvg = `<svg viewBox="-40 0 ${PW + 48} ${PH + 22}" class="pc-pace"><polyline points="${xy.map(q => q.map(n => n.toFixed(1)).join(',')).join(' ')}"/>${xy.map((q, i) => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${i === xy.length - 1 ? 5 : 3.2}"><title>${fmtData(pts[i].d)} · ${fmtNum(pts[i].km)} km · ${fp(pts[i].p)} /km</title></circle>`).join('')}
+        <text x="0" y="${PH + 18}">${fmtData(pts[0].d)}</text><text x="${PW}" y="${PH + 18}" text-anchor="end">${fmtData(pts[pts.length - 1].d)}</text><text x="-6" y="10" class="ax">${fp(mn)}</text><text x="-6" y="${PH - 4}" class="ax">${fp(mx)}</text></svg>`;
+    }
+    const comP = runs.filter(s => num(s.corrida?.km) >= 3 && num(s.corrida?.min));
+    const melhorP = comP.length ? comP.reduce((a, s) => num(s.corrida.min) / num(s.corrida.km) < num(a.corrida.min) / num(a.corrida.km) ? s : a) : null;
+    const maior = runs.reduce((a, s) => num(s.corrida?.km) > num(a.corrida?.km) ? s : a, runs[0]);
+    const kmTot = runs.reduce((a, s) => a + (num(s.corrida?.km) || 0), 0);
+    const ultR = runs[runs.length - 1], dR = diasEntre(new Date(ultR.data), agora);
+    const rec = (r, n, s) => `<div><span class="rot">${r}</span><b>${n}</b><span class="cs">${s}</span></div>`;
+    corr = `<div class="card pc-corr"><div class="pc-cab"><p class="rot">Corrida</p><span class="cs">última ${dR === 0 ? 'hoje' : dR === 1 ? 'ontem' : `há ${dR} dias`}</span></div>
+      <div class="pc-corr-g"><div><p class="pc-sub">Km por semana · 16 semanas</p><svg viewBox="0 0 ${bW} ${BH + 36}" class="pc-km">${barras}</svg></div>
+      <div><p class="pc-sub">Pace · últimas ${pts.length} corridas <span class="cs">(mais alto é mais rápido)</span></p>${paceSvg}</div>
+      <div class="pc-recs">${rec('Maior distância', `${fmtNum(num(maior.corrida?.km))} km`, fmtData(maior.data))}${melhorP ? rec('Melhor pace', `${pace(num(melhorP.corrida.km), num(melhorP.corrida.min))} /km`, `${fmtNum(num(melhorP.corrida.km))} km · ${fmtData(melhorP.data)}`) : ''}${rec('Total', `${fmtNum(Math.round(kmTot))} km`, `${runs.length} ${plural(runs.length, 'corrida', 'corridas')} registradas`)}</div></div></div>`;
+  }
+  return `<div class="so-pc"><div class="pc-kpis n${k2 ? 4 : 3}">${k1}${k2}${k3}${k4}</div><div class="pc-linha">${cal}${dsem}</div>${corr}</div>`;
 }
 
 let histRolagem = 0, histTodos = false, histRegs = 8;
@@ -1534,7 +1619,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v62 · nov/2026';
+const VERSAO = 'v63 · nov/2026';
 let planoSecao = 'plano';      // plano | ajustes
 function telaPlano(){
   const p = plano();
