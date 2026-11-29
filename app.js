@@ -1534,7 +1534,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v61 · nov/2026';
+const VERSAO = 'v62 · nov/2026';
 let planoSecao = 'plano';      // plano | ajustes
 function telaPlano(){
   const p = plano();
@@ -1919,7 +1919,7 @@ const mqEscuro = matchMedia('(prefers-color-scheme: dark)');
 function aplicarTema(t){
   const real = t === 'auto' ? (mqEscuro.matches ? 'escuro' : 'claro') : t;
   document.documentElement.dataset.theme = real;
-  $('#themeColor').setAttribute('content', real === 'escuro' ? '#1c1c1b' : '#f2ece0');
+  $('#themeColor').setAttribute('content', real === 'escuro' ? '#0f0f0e' : '#f4f3ef');
   document.querySelectorAll('.tema button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tema === t)));
 }
 mqEscuro.addEventListener?.('change', () => { if(tema() === 'auto') aplicarTema('auto'); });

@@ -936,3 +936,111 @@ svg text.val{paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-li
 .toast.show{pointer-events:auto}
 .toast:has(.toast-acao){display:flex;align-items:center;white-space:nowrap}
 .toast-acao{margin-left:10px;padding:4px 2px;font:inherit;font-weight:800;color:inherit;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* ===== Grafite (R30 · opção A) — só visual, nenhuma lógica muda ===== */
+:root, :root[data-theme="claro"]{
+  --bg:#f4f3ef;--surface:#ffffff;--field:#efeee9;--ink:#1b1a17;--muted:#6c6860;--line:#0000000f;--rule:#e2e0da;
+  --brand:#4b5a2e;--brand-soft:#e6e9da;--brand-ink:#ffffff;--mus:#8fa05a;--aviso:#a86b12;--queda:#b5452f;--corrida:#b97a1f;
+  --action:#4b5a2e;--action-ink:#ffffff;--action-soft:#e6e9da;--action-text:#4b5a2e;
+  --s3:#e4e2dc;--mu2:#9e9a91;
+}
+
+:root[data-theme="escuro"]{
+  --bg:#0f0f0e;--surface:#1a1a19;--field:#242422;--ink:#f3f1ec;--muted:#9b978e;--line:#ffffff10;--rule:#2e2e2c;
+  --brand:#c5d49a;--brand-soft:#262b1c;--brand-ink:#1b2010;--mus:#c5d49a;--aviso:#d6a352;--queda:#e0866f;--corrida:#d6a352;
+  --action:#c5d49a;--action-ink:#1b2010;--action-soft:#262b1c;--action-text:#c5d49a;
+  --s3:#2e2e2c;--mu2:#6c6962;
+}
+html body{font-size:16px}
+/* tipografia: um peso forte só, rótulos em caixa normal */
+html body h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
+html body .rot, html body .sec span, html body .hm-h-rot, html body .tr-rot, html body .av-rot, html body .lb, html body .hp-evo-rot, html body .hs-cab span{
+  text-transform:none!important;letter-spacing:0!important;font-size:13px!important;font-weight:600!important;color:var(--muted)!important}
+html body .sec{margin:26px 4px 8px!important;border:0!important;padding:0!important}
+html body .cab .rot{margin-bottom:2px}
+html body .card{border:0!important;border-radius:16px!important;background:var(--surface)}
+/* topo */
+html body .top{padding-bottom:6px}
+html body .marca{font-size:22px;font-weight:700;letter-spacing:-.01em}
+html body .marca span{color:var(--ink)}
+html body .nv-ic{border:0!important;background:transparent!important}
+/* menu inferior */
+html body .menu{background:color-mix(in srgb,var(--bg) 88%,transparent)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line)!important}
+html body .menu button{color:var(--mu2)!important;font-weight:500!important}
+html body .menu button.on{color:var(--ink)!important;font-weight:600!important}
+html body .menu button.on::before, html body .menu button.on::after{display:none!important}
+/* ---------- Início ---------- */
+html body .hm-hero{background:var(--surface)!important;box-shadow:none!important;color:var(--ink)!important;border-radius:20px!important}
+html body .hm-hero .hm-foto{width:122px!important;right:2px!important;bottom:auto!important;top:8px!important;-webkit-mask-image:none!important;mask-image:none!important}
+html body .hm-hero .hm-foto::before{display:none!important}
+html body .hm-h-rot{color:var(--t1)!important;display:flex;align-items:center;gap:7px;opacity:1!important}
+html body .hm-h-rot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--t1)}
+html body .hm-h-tit{font-size:28px!important;font-weight:700!important;letter-spacing:-.02em!important;color:var(--ink)!important;margin-top:6px!important}
+html body .hm-h-foco{color:var(--muted)!important;font-size:15px!important;font-weight:400!important;opacity:1!important}
+html body .hm-h-info{color:var(--mu2)!important;font-size:13px!important;opacity:1!important;margin-top:12px!important}
+html body .hm-h-btn{display:flex!important;width:100%!important;height:50px;justify-content:center;align-items:center;border-radius:14px!important;background:var(--brand)!important;color:var(--brand-ink)!important;font-size:17px!important;font-weight:600!important;box-shadow:none!important;margin-top:18px!important}
+html body .hm-chips{gap:4px!important;padding:4px;background:var(--surface);border-radius:13px;margin-top:12px!important}
+html body .hm-chip{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--muted)!important;height:40px!important;font-weight:600!important;border-radius:10px!important}
+html body .hm-chip.hm-mais{flex:0 0 44px!important}
+html body .av{background:var(--surface)!important;border:0!important;box-shadow:none!important;border-radius:16px!important;padding:14px 16px!important;align-items:center!important}
+html body .av-ic{background:transparent!important;color:var(--avc)!important;width:auto!important;height:auto!important}
+html body .av-rot{display:none!important}
+html body .av-tit{font-size:15px!important;font-weight:600!important}
+html body .av-sub{font-size:13px!important;color:var(--muted)!important}
+html body .hm-bkp .rot{color:var(--ink)!important;font-size:15px!important}
+html body .hm-metas .rot{font-size:13px!important}
+html body .hm-anel svg{opacity:.9}
+html body .hm-dia i{border-radius:9px!important}
+/* ---------- Treino ---------- */
+html body .tr-banda{background:transparent!important;box-shadow:none!important;color:var(--ink)!important;padding:4px 0 0!important;border-radius:0!important;margin:0!important}
+html body .tr-pilulas{background:var(--surface);padding:4px;border-radius:13px;gap:4px!important}
+html body .tr-pilulas button{background:transparent!important;color:var(--muted)!important;border:0!important;border-radius:10px!important;height:36px!important;font-weight:600!important;flex:1}
+html body .tr-pilulas button.on{background:var(--s3)!important;color:var(--ink)!important}
+html body .tr-rot{display:none!important}
+html body .tr-cab{margin-top:16px!important;color:var(--ink)!important}
+html body .tr-cab h1{font-size:28px!important;color:var(--ink)!important}
+html body .tr-foco{color:var(--muted)!important;font-size:15px!important;opacity:1!important}
+html body .tr-cont b{font-size:22px!important;color:var(--ink)!important}
+html body .tr-cont span, html body .tr-cont small{color:var(--mu2)!important;opacity:1!important}
+html body .tr-prog{background:var(--field)!important;height:4px!important}
+html body .tr-prog i{background:var(--brand)!important}
+html body .lista-ex .card{border-radius:20px!important}
+html body .ex-head h2{font-size:18px!important;font-weight:600!important}
+html body .ex-meta{color:var(--mu2)!important;font-size:13px!important}
+html body .ultima{font-size:13px!important}
+html body .trocar{color:var(--ink)!important;font-size:13px!important;font-weight:500!important}
+html body .set .n{color:var(--mu2)!important;font-size:13px!important}
+html body .field{background:var(--field)!important;border:0!important;border-radius:10px!important;box-shadow:none!important}
+html body .field input{font-weight:600!important}
+html body .chk{width:44px!important;height:44px!important;border-radius:22px!important;background:transparent!important;border:1.5px solid var(--s3)!important;color:var(--muted)!important}
+html body .chk.on, html body .set.ok .chk{background:var(--brand)!important;border-color:var(--brand)!important;color:var(--brand-ink)!important}
+html body .set.ok .field{background:color-mix(in srgb,var(--brand) 14%,var(--field))!important}
+html body .serie-btn{border:0!important;background:transparent!important;color:var(--muted)!important}
+html body .barra-fixa{background:var(--s3)!important;border:0!important;border-radius:16px!important;box-shadow:0 8px 24px #0000004d!important}
+html body .btn-fixo{background:var(--ink)!important;color:var(--bg)!important;border-radius:12px!important;font-weight:600!important;box-shadow:none!important}
+/* ---------- Histórico ---------- */
+html body .hp-per{background:var(--surface);border:0!important;padding:4px;border-radius:13px}
+html body .hp-per button{border:0!important;background:transparent!important;color:var(--muted)!important;border-radius:10px!important}
+html body .hp-per button.on{background:var(--s3)!important;color:var(--ink)!important}
+html body .hs-nums b{font-weight:700!important;color:var(--ink)!important}
+html body .hp-evo{background:var(--surface)!important;box-shadow:none!important;color:var(--ink)!important;border:0!important;border-radius:20px!important}
+html body .hp-evo .hm-foto{width:110px!important;right:6px!important;top:8px!important}
+html body .hp-evo-nome{color:var(--ink)!important;font-weight:600!important;font-size:20px!important}
+html body .hp-evo-n{color:var(--brand)!important;font-weight:700!important}
+html body .hp-evo-sub{color:var(--mu2)!important;opacity:1!important}
+html body .hp-evo svg path, html body .hp-evo svg polyline{stroke:var(--brand)!important}
+html body .hp-evo svg circle{fill:var(--brand)!important}
+html body .hp-d{border:0!important;box-shadow:none!important}
+html body .hp-d.ok .rot{color:var(--brand)!important}
+/* ---------- Plano ---------- */
+html body .seg{background:var(--surface)!important;border:0!important;padding:4px;border-radius:13px}
+html body .seg button{border:0!important;background:transparent!important;color:var(--muted)!important;border-radius:10px!important}
+html body .seg button.on{background:var(--s3)!important;color:var(--ink)!important}
+html body .mini-btn{background:var(--field)!important;border:0!important;border-radius:10px!important;color:var(--ink)!important;font-weight:500!important}
+html body ul.plano li{border-color:var(--line)!important}
+html body .info svg circle{stroke:var(--mu2)}
+html body.banda .top{background:transparent!important;color:var(--ink)!important}
+html body.banda .top .marca span{color:var(--ink)!important}
+html body nav.menu button{border-top-color:transparent!important;border-bottom-color:transparent!important}
+html body .hm-h-txt{max-width:64%}
+html body .hm-hero .hm-foto{width:112px!important}
+html body.banda .top .marca, html body.banda .top .nv-ic{color:var(--ink)!important}
