@@ -1473,7 +1473,7 @@ function painelHist(soDet){
       <div class="card hp-det ${histEx ? '' : 'auto'}">${det}</div></div>`
     : '<div class="card"><p class="chart-vazio">Registre cargas para ver a evolução dos exercícios.</p></div>';
   if(soDet) return det ? `<div class="hp-tela">${det}</div>` : '';
-  return `${painelPC()}<div class="hp-topo">${filtros}</div>${numsHtml}${destHtml}
+  return `${painelPC()}${painelCel()}<div class="hp-topo">${filtros}</div>${numsHtml}${destHtml}
     <div class="hp-duo"><div class="card"><p class="rot">Semana a semana</p>${semHtml}</div>
       <div class="card"><p class="rot">Séries por músculo · média por semana</p>${volHtml}</div></div>
     ${cargasHtml ? `<div class="metas-grid">${cargasHtml}</div>` : ''}
@@ -1520,7 +1520,7 @@ function painelPC(){
     cel += `<rect x="${x}" y="${y}" width="${C}" height="${C}" rx="4" class="${ts.length ? '' : 'v'}${k === hojeISO ? ' hj' : ''}"${gym ? ` style="fill:${tomDe(gym)[0]}"` : cor ? ` style="fill:${tomDe('corrida')[0]}"` : ''}><title>${tit}</title></rect>`;
     if(gym && cor) cel += `<circle cx="${x + C - 3.5}" cy="${y + 3.5}" r="2.6" style="fill:${tomDe('corrida')[0]}"/>`;
   }
-  const rotDia = ['seg', '', 'qua', '', 'sex', '', 'dom'].map((t, r) => t ? `<text x="0" y="${Y0 + r * (C + G) + 11}">${t}</text>` : '').join('');
+  const rotDia = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((t, r) => `<text x="0" y="${Y0 + r * (C + G) + 11}">${t}</text>`).join('');
   const W = X0 + SEM * (C + G), H = Y0 + 7 * (C + G);
   const tipos = [...new Set(gymS.filter(s => new Date(s.data) >= ini).map(s => s.tipo))].sort();
   const leg = [...tipos.map(t => [t === LIVRE ? 'Livre' : 'Treino ' + t, tomDe(t)[0]]), ['Corrida', tomDe('corrida')[0]]].map(([t, c]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('');
@@ -1563,6 +1563,47 @@ function painelPC(){
       <div class="pc-recs">${rec('Maior distância', `${fmtNum(num(maior.corrida?.km))} km`, fmtData(maior.data))}${melhorP ? rec('Melhor pace', `${pace(num(melhorP.corrida.km), num(melhorP.corrida.min))} /km`, `${fmtNum(num(melhorP.corrida.km))} km · ${fmtData(melhorP.data)}`) : ''}${rec('Total', `${fmtNum(Math.round(kmTot))} km`, `${runs.length} ${plural(runs.length, 'corrida', 'corridas')} registradas`)}</div></div></div>`;
   }
   return `<div class="so-pc"><div class="pc-kpis n${k2 ? 4 : 3}">${k1}${k2}${k3}${k4}</div><div class="pc-linha">${cal}${dsem}</div>${corr}</div>`;
+}
+
+/* ===== só no celular: status no topo do Histórico (R34 · opção A) ===== */
+function painelCel(){
+  if(!db.sessoes.length) return '';
+  const agora = new Date(), hojeISO = diaISO(agora);
+  const gymS = academia();
+  const ult = gymS[gymS.length - 1], dU = ult ? diasEntre(new Date(ult.data), agora) : null, iN = intervaloNormal();
+  const um = v => fmtNum(Math.round(v * 10) / 10);
+  const quando = dU === null ? '—' : dU === 0 ? 'hoje' : dU === 1 ? 'ontem' : `há ${dU} dias`;
+  const lim = iN ? Math.ceil(iN.media) : null;
+  const selo = dU === null || lim === null ? '' : dU <= lim ? '<em class="cel-selo ok">no ritmo</em>' : `<em class="cel-selo al">${dU <= lim + 2 ? 'um pouco acima do normal' : 'acima do normal'}</em>`;
+  const iniAno = new Date(agora.getFullYear(), 0, 1), gAno = gymS.filter(s => new Date(s.data) >= iniAno).length;
+  let nums = '';
+  if(temMetaSemanal()){
+    const sq = sequencia(); let rec = 0, run = 0;
+    const d = segunda(new Date(db.sessoes[0].data)), fim = segunda(agora);
+    for(; d <= fim; d.setDate(d.getDate() + 7)){ if(semanaNaMeta(d)) { run++; rec = Math.max(rec, run); } else if(d < fim) run = 0; }
+    nums = `<div><b>${sq}</b><span>${plural(sq, 'semana seguida', 'semanas seguidas')} na meta</span></div><div><b>${Math.max(rec, sq)}</b><span>seu recorde</span></div>`;
+  }
+  nums += `<div><b>${gAno}</b><span>treinos em ${agora.getFullYear()}</span></div>`;
+  /* calendário · 12 semanas, todos os dias */
+  const porDia = {}; db.sessoes.forEach(s => { const k = diaISO(new Date(s.data)); (porDia[k] = porDia[k] || []).push(s.tipo); });
+  const SEM = 12, C = 22, G = 5, X0 = 30, Y0 = 16, ini = segunda(agora); ini.setDate(ini.getDate() - 7 * (SEM - 1));
+  let cel = '', meses = '', mesAnt = -1, n = 0;
+  for(let w = 0; w < SEM; w++) for(let r = 0; r < 7; r++){
+    const d = new Date(ini); d.setDate(d.getDate() + w * 7 + r); if(d > agora) continue;
+    const k = diaISO(d), ts = porDia[k] || [], x = X0 + w * (C + G), y = Y0 + r * (C + G);
+    if(r === 0 && d.getMonth() !== mesAnt){ mesAnt = d.getMonth(); meses += `<text x="${x}" y="10">${d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</text>`; }
+    const gym = ts.find(t => t !== 'corrida'), cor = ts.includes('corrida'); if(ts.length) n++;
+    cel += `<rect x="${x}" y="${y}" width="${C}" height="${C}" rx="4" class="${ts.length ? '' : 'v'}${k === hojeISO ? ' hj' : ''}"${gym ? ` style="fill:${tomDe(gym)[0]}"` : cor ? ` style="fill:${tomDe('corrida')[0]}"` : ''}/>`;
+    if(gym && cor) cel += `<circle cx="${x + C - 5}" cy="${y + 5}" r="3.6" style="fill:${tomDe('corrida')[0]}"/>`;
+  }
+  const dias = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((t, r) => `<text x="0" y="${Y0 + r * (C + G) + 15}">${t}</text>`).join('');
+  const tipos = [...new Set(gymS.filter(s => new Date(s.data) >= ini).map(s => s.tipo))].sort();
+  const leg = [...tipos.map(t => [t === LIVRE ? 'Livre' : 'Treino ' + t, tomDe(t)[0]]), ['Corrida', tomDe('corrida')[0]]].map(([t, c]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('');
+  return `<div class="so-cel"><div class="card cel-st">
+    <p class="rot">Último treino</p><div class="cel-l"><b>${quando}</b>${selo}</div>${iN ? `<span class="cs">você costuma treinar a cada ${um(iN.media)} dias</span>` : ''}
+    <div class="cel-nums">${nums}</div>
+    <div class="pc-cab"><p class="rot">Últimas 12 semanas</p><span class="cs">${n} ${plural(n, 'dia', 'dias')} com treino</span></div>
+    <svg viewBox="0 0 ${X0 + SEM * (C + G) - G} ${Y0 + 7 * (C + G) - G}" class="pc-heat">${meses}${dias}${cel}</svg><div class="pc-leg">${leg}</div></div></div>`;
 }
 
 let histRolagem = 0, histTodos = false, histRegs = 8;
@@ -1619,7 +1660,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v64 · nov/2026';
+const VERSAO = 'v65 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 function telaPlano(){
   const p = plano();

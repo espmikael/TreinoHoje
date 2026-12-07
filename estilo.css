@@ -1118,3 +1118,29 @@ html body.banda .top .marca, html body.banda .top .nv-ic{color:var(--ink)!import
   .pc-recs div{display:flex;flex-direction:column}
   .pc-recs b{font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
 }
+
+/* ===== R34 · status do Histórico só no celular (< 1000px) ===== */
+@media (max-width:999.98px){
+  html body .so-cel ~ .hs-nums{display:none}
+  .so-cel{margin:4px 0 12px}
+  html body .cel-st{padding:18px!important;margin:0!important}
+  .cel-st .rot{margin:0}
+  .cel-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .cel-l b{font-size:34px;font-weight:800;letter-spacing:-.03em;margin:2px 0;color:var(--ink)}
+  .cel-st .cs{font-size:13px;color:var(--muted)}
+  .cel-selo{font-style:normal;font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;white-space:nowrap}
+  .cel-selo.ok{background:color-mix(in srgb,var(--brand) 18%,transparent);color:var(--brand)}
+  .cel-selo.al{background:color-mix(in srgb,var(--corrida) 18%,transparent);color:var(--corrida)}
+  .cel-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:16px 0;padding:14px 0;border-top:1px solid var(--s3);border-bottom:1px solid var(--s3)}
+  .cel-nums b{display:block;font-size:22px;font-weight:800;color:var(--ink)}
+  .cel-nums span{font-size:12px;color:var(--muted);line-height:1.25;display:block}
+  .cel-st .pc-cab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .cel-st .pc-heat{width:100%;display:block}
+  .cel-st .pc-heat text{font-size:9px;fill:var(--muted)}
+  .cel-st .pc-heat rect{fill:var(--brand)}
+  .cel-st .pc-heat rect.v{fill:var(--field)}
+  .cel-st .pc-heat rect.hj{stroke:var(--ink);stroke-width:1.5}
+  .cel-st .pc-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--muted)}
+  .cel-st .pc-leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+}
+@media (min-width:1000px){ .so-cel{display:none} }
