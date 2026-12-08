@@ -575,7 +575,7 @@ function painelTreino(k, exAtual){
   const e = exAtual && (temFoto(exAtual.id) || (POSES && FICHAS[exAtual.id])) ? exAtual : (lista.find(x => temFoto(x.id)) || lista.find(x => POSES && FICHAS[x.id]));
   if(!e) return '';
   const img = temFoto(e.id) ? fotoEx(e.id) : desenhoPose(e.id, 'B');
-  return `<div class="hm-painel" aria-hidden="true"><div class="hm-p-fig">${img}</div><p class="hm-p-cap"><span>${exAtual ? 'Agora' : 'Começa com'}</span><b>${esc(e.nome || nomeEx(e.id))}</b></p></div>`;
+  return `<div class="hm-painel" aria-hidden="true"><div class="hm-p-fig">${img}</div></div>`;
 }
 const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 /* =========================================================
@@ -791,7 +791,7 @@ function telaHome(){
   if(and){
     const pct = and.corrida ? 0 : Math.round(and.feitas / and.total * 100);
     const pnA = painelTreino(and.t, and.atual?.e);
-    const agora = and.atual ? `<p class="hm-h-info">${pnA ? 'Agora na ' : `Agora: <b>${esc(and.atual.e.nome)}</b> · `}${and.atual.n}ª série${and.atual.ult ? '<br>Última: ' + serieTxt(and.atual.e.id, and.atual.ult) : ''}</p>` : '';
+    const agora = and.atual ? `<p class="hm-h-info">Agora: <b>${esc(and.atual.e.nome)}</b> · ${and.atual.n}ª série${and.atual.ult ? '<br>Última: ' + serieTxt(and.atual.e.id, and.atual.ult) : ''}</p>` : '';
     principal = `<section class="hm-hero${pnA ? ' com-painel' : ''}" style="${estiloTom(and.t)}">${pnA}<div class="hm-h-txt">
       <p class="hm-h-rot">Em andamento</p>
       <h1 class="hm-h-tit">${and.corrida ? 'Corrida' : and.t === LIVRE ? esc(nomeLivre(db.rascunhos[rascKey(LIVRE)])) : 'Treino ' + esc(and.t)}</h1>
@@ -1677,7 +1677,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v71 · dez/2026';
+const VERSAO = 'v72 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 function telaPlano(){
   const p = plano();

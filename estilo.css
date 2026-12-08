@@ -1149,7 +1149,7 @@ html body.banda .top .marca, html body.banda .top .nv-ic{color:var(--ink)!import
 html body .hm-hero.com-painel{display:grid!important;grid-template-columns:minmax(0,1fr) 128px;grid-template-areas:"txt pan" "btn btn";gap:14px;align-items:start}
 html body .hm-hero.com-painel .hm-h-txt{grid-area:txt;max-width:none!important}
 html body .hm-hero.com-painel .hm-h-btn{grid-area:btn}
-.hm-painel{grid-area:pan;background:var(--field);border-radius:16px;padding:10px 8px 8px;display:flex;flex-direction:column;align-items:center;min-width:0}
+.hm-painel{grid-area:pan;background:var(--field);border-radius:16px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;align-self:stretch}
 .hm-p-fig{width:100%}
 .hm-p-fig .foto-ex,.hm-p-fig svg{width:100%;height:auto;display:block}
 .hm-p-cap{margin:4px 0 0;text-align:center;line-height:1.2}
