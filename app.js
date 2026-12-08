@@ -568,6 +568,15 @@ function figuraTreino(k){
   const ex = lista.find(e => POSES && FICHAS[e.id]);
   return ex ? `<div class="hm-fig" aria-hidden="true">${desenhoPose(ex.id, 'B')}</div>` : '';
 }
+/* R35 · opção B: o exercício ganha um painel próprio dentro do card do treino */
+function painelTreino(k, exAtual){
+  if(k === 'corrida' || k === LIVRE) return '';
+  const lista = (plano().treinos[k]?.ex || []).filter(e => !ehCardio(e.id));
+  const e = exAtual && (temFoto(exAtual.id) || (POSES && FICHAS[exAtual.id])) ? exAtual : (lista.find(x => temFoto(x.id)) || lista.find(x => POSES && FICHAS[x.id]));
+  if(!e) return '';
+  const img = temFoto(e.id) ? fotoEx(e.id) : desenhoPose(e.id, 'B');
+  return `<div class="hm-painel" aria-hidden="true"><div class="hm-p-fig">${img}</div><p class="hm-p-cap"><span>${exAtual ? 'Agora' : 'Começa com'}</span><b>${esc(e.nome || nomeEx(e.id))}</b></p></div>`;
+}
 const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 /* =========================================================
    AVISOS DO INÍCIO (rodada 20): o app percebendo as coisas
@@ -776,8 +785,9 @@ function telaHome(){
   const hojeTxt = 'Hoje · ' + DIAS_LONGOS[new Date().getDay()];
   if(and){
     const pct = and.corrida ? 0 : Math.round(and.feitas / and.total * 100);
-    const agora = and.atual ? `<p class="hm-h-info">Agora: <b>${esc(and.atual.e.nome)}</b> · ${and.atual.n}ª série${and.atual.ult ? '<br>Última: ' + serieTxt(and.atual.e.id, and.atual.ult) : ''}</p>` : '';
-    principal = `<section class="hm-hero" style="${estiloTom(and.t)}">${figuraTreino(and.t)}<div class="hm-h-txt">
+    const pnA = painelTreino(and.t, and.atual?.e);
+    const agora = and.atual ? `<p class="hm-h-info">${pnA ? 'Agora na ' : `Agora: <b>${esc(and.atual.e.nome)}</b> · `}${and.atual.n}ª série${and.atual.ult ? '<br>Última: ' + serieTxt(and.atual.e.id, and.atual.ult) : ''}</p>` : '';
+    principal = `<section class="hm-hero${pnA ? ' com-painel' : ''}" style="${estiloTom(and.t)}">${pnA}<div class="hm-h-txt">
       <p class="hm-h-rot">Em andamento</p>
       <h1 class="hm-h-tit">${and.corrida ? 'Corrida' : and.t === LIVRE ? esc(nomeLivre(db.rascunhos[rascKey(LIVRE)])) : 'Treino ' + esc(and.t)}</h1>
       ${and.corrida ? '' : `<p class="hm-h-foco">${and.exFeitos} de ${and.nEx} exercícios · ${and.feitas}/${and.total} séries</p>
@@ -794,7 +804,8 @@ function telaHome(){
       `<button type="button" class="hm-chip hm-mais${retroAberto ? ' on' : ''}" data-acao="mais" aria-label="Treino personalizado ou de outro dia" aria-haspopup="dialog">${IC.mais || '+'}</button>`;
     const rotulo = outroDia ? 'Lançar treino de ' + fmtDia(retroData) : feitoHoje ? 'Treino de hoje feito ✓ · próximo' : !db.sessoes.length ? 'Primeiro treino' : hojeTxt + avisoPausaRotulo();
     const q = quandoFoi(prox);
-    principal = `<section class="hm-hero${feitoHoje && !outroDia ? ' feito' : ''}" style="${estiloTom(prox)}">${figuraTreino(prox)}<div class="hm-h-txt">
+    const pnP = painelTreino(prox);
+    principal = `<section class="hm-hero${feitoHoje && !outroDia ? ' feito' : ''}${pnP ? ' com-painel' : ''}" style="${estiloTom(prox)}">${pnP}<div class="hm-h-txt">
       <p class="hm-h-rot">${rotulo}</p>
       <h1 class="hm-h-tit">Treino ${esc(prox)}</h1>
       ${tr.foco ? `<p class="hm-h-foco">${esc(tr.foco)}</p>` : ''}
@@ -1660,7 +1671,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v69 · dez/2026';
+const VERSAO = 'v70 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 function telaPlano(){
   const p = plano();

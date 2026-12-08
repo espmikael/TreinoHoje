@@ -1144,3 +1144,22 @@ html body.banda .top .marca, html body.banda .top .nv-ic{color:var(--ink)!import
   .cel-st .pc-leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 }
 @media (min-width:1000px){ .so-cel{display:none} }
+
+/* ===== R35 · opção B: painel do exercício no card do treino ===== */
+html body .hm-hero.com-painel{display:grid!important;grid-template-columns:minmax(0,1fr) 128px;grid-template-areas:"txt pan" "btn btn";gap:14px;align-items:start}
+html body .hm-hero.com-painel .hm-h-txt{grid-area:txt;max-width:none!important}
+html body .hm-hero.com-painel .hm-h-btn{grid-area:btn}
+.hm-painel{grid-area:pan;background:var(--field);border-radius:16px;padding:10px 8px 8px;display:flex;flex-direction:column;align-items:center;min-width:0}
+.hm-p-fig{width:100%}
+.hm-p-fig .foto-ex,.hm-p-fig svg{width:100%;height:auto;display:block}
+.hm-p-cap{margin:4px 0 0;text-align:center;line-height:1.2}
+.hm-p-cap span{display:block;font-size:10.5px;color:var(--muted)}
+.hm-p-cap b{font-size:12px;font-weight:700;color:var(--ink)}
+@media (min-width:1000px){
+  html body #app > .hm-hero{grid-row:1 / span 5}
+  html body #app > .hm-hero.com-painel{display:grid!important;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"txt pan" "btn pan";align-items:end;gap:20px 28px;padding:28px!important}
+  html body .hm-hero.com-painel .hm-painel{align-self:stretch;justify-content:center;padding:18px 16px 16px;border-radius:20px}
+  .hm-p-fig{width:240px}
+  .hm-p-cap span{font-size:12px}
+  .hm-p-cap b{font-size:15px}
+}
