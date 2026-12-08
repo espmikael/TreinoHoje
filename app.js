@@ -622,16 +622,8 @@ function avisosDisponiveis(){
     add({ k: 'volta', id: 'volta:' + ult.id, cor: 'ok', rot: 'Volta da pausa', tit: voltaAtiva() ? 'Cargas a 90% ativadas para hoje' : 'Comece com 90% das cargas',
       sub: voltaAtiva() ? 'Os campos do treino já vêm com a carga reduzida. Na próxima vez, volta ao normal.' : `${sem} dias parado. Pegar leve no primeiro treino evita dor e lesão.`,
       acao: voltaAtiva() ? null : ['volta-90', 'Usar cargas a 90%'] });
-  } else if(ult && sem >= 3){
-    const iv = intervaloNormal();
-    if(!iv || sem >= Math.max(3, Math.round(iv.media) + 1)){
-      const maior = iv && sem > iv.maior;
-      const ini = segunda(new Date()), { g } = contaSemana(ini), ma = db.metas.academia ? metaAcad(ini) : 0;
-      const restam = 7 - (new Date().getDay() + 6) % 7, falta = Math.max(0, ma - g);
-      add({ k: 'pausa', id: 'pausa:' + ult.id, cor: 'aviso', rot: `${sem} dias sem treinar`, tit: maior ? 'Sua maior pausa em 2 meses' : 'Mais tempo que o normal',
-        sub: (iv ? `Você costuma treinar a cada ${fmtNum(Math.round(iv.media * 10) / 10)} dias.` : '') + (falta && falta <= restam ? ` Ainda dá para fechar ${falta} ${plural(falta, 'treino', 'treinos')} nesta semana.` : '') });
-    }
   }
+  /* (R36) "dias sem treinar" não é mais um aviso separado: aparece no card do treino (pausaInfo) */
   /* 2 · sinal de cansaço: 3+ exercícios abaixo da última vez */
   if(ult && diasDesde(ult.data) <= 7){
     const cai = mudancasDe(ult).filter(m => m.k === 'cai');
@@ -709,6 +701,19 @@ function avisosHome(){
 function avisoPausaRotulo(){
   const ac = academia(), ult = ac[ac.length - 1]; if(!ult) return '';
   const sem = diasEntre(ult.data, new Date()); return sem >= 3 ? ` · ${sem} dias sem treinar` : '';
+}
+/* R36 · pausa acima do normal: o card do treino diz isso no lugar do aviso separado */
+function pausaInfo(){
+  if((db.avisosOff || {}).pausa) return null;
+  const ac = academia(), ult = ac[ac.length - 1]; if(!ult) return null;
+  const sem = diasEntre(ult.data, new Date()); if(sem < 3 || (ac.length >= 3 && sem >= 10)) return null;
+  const iv = intervaloNormal();
+  if(iv && sem < Math.max(3, Math.round(iv.media) + 1)) return null;
+  return { sem, iv, maior: iv && sem > iv.maior };
+}
+function rotuloPausa(p){
+  const extra = p.maior ? 'sua maior pausa em 2 meses' : p.iv ? `você costuma treinar a cada ${fmtNum(Math.round(p.iv.media * 10) / 10)} dias` : '';
+  return `<span><span class="hm-pausa">${p.sem} dias sem treinar</span>${extra ? ' · ' + extra : ''}</span>`;
 }
 
 let maisAberto = false;
@@ -802,11 +807,12 @@ function telaHome(){
     const outros = [...rot.filter(k => k !== prox), 'corrida'];
     const chips = outros.map(k => `<button type="button" class="hm-chip" data-tipo="${k}" data-home="1"><i style="background:${tomDe(k)[0]}"></i>${k === 'corrida' ? 'Corrida' : k}</button>`).join('') +
       `<button type="button" class="hm-chip hm-mais${retroAberto ? ' on' : ''}" data-acao="mais" aria-label="Treino personalizado ou de outro dia" aria-haspopup="dialog">${IC.mais || '+'}</button>`;
-    const rotulo = outroDia ? 'Lançar treino de ' + fmtDia(retroData) : feitoHoje ? 'Treino de hoje feito ✓ · próximo' : !db.sessoes.length ? 'Primeiro treino' : hojeTxt + avisoPausaRotulo();
+    const pz = !outroDia && !feitoHoje && db.sessoes.length ? pausaInfo() : null;
+    const rotulo = outroDia ? 'Lançar treino de ' + fmtDia(retroData) : feitoHoje ? 'Treino de hoje feito ✓ · próximo' : !db.sessoes.length ? 'Primeiro treino' : pz ? rotuloPausa(pz) : hojeTxt + avisoPausaRotulo();
     const q = quandoFoi(prox);
     const pnP = painelTreino(prox);
     principal = `<section class="hm-hero${feitoHoje && !outroDia ? ' feito' : ''}${pnP ? ' com-painel' : ''}" style="${estiloTom(prox)}">${pnP}<div class="hm-h-txt">
-      <p class="hm-h-rot">${rotulo}</p>
+      <p class="hm-h-rot${pz ? ' pausa' : ''}">${rotulo}</p>
       <h1 class="hm-h-tit">Treino ${esc(prox)}</h1>
       ${tr.foco ? `<p class="hm-h-foco">${esc(tr.foco)}</p>` : ''}
       <p class="hm-h-info">${tr.ex.length} exercícios · ${seriesPrevistas(prox)} séries${q !== 'nunca' ? `<br>último ${esc(prox)} ${q}` : ''}</p></div>
@@ -1671,7 +1677,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v70 · dez/2026';
+const VERSAO = 'v71 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 function telaPlano(){
   const p = plano();

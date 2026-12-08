@@ -1163,3 +1163,8 @@ html body .hm-hero.com-painel .hm-h-btn{grid-area:btn}
   .hm-p-cap span{font-size:12px}
   .hm-p-cap b{font-size:15px}
 }
+
+/* ===== R36 · pausa dentro do card do treino ===== */
+html body .hm-h-rot.pausa{display:block;text-transform:none;letter-spacing:0;font-size:13px;line-height:1.35}
+html body .hm-h-rot.pausa::before{display:none}
+.hm-pausa{color:var(--corrida);font-weight:700}
