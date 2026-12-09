@@ -552,13 +552,17 @@ function avisoInstalar(){
     <div class="hm-inst-b"><button type="button" class="mini-btn" data-acao="como-instalar">Mostrar como</button><button type="button" class="lnk lnk-mini" data-acao="fechar-instalar">Depois</button></div></section>`;
 }
 /* cada treino tem um tom da paleta do app (ordem da rotação); corrida é âmbar */
-const TONS = [['#c24a37', '#8e2f22'], ['#7d8c47', '#4f5b2a'], ['#557c88', '#30505a'], ['#8a5876', '#5a344e'], ['#6d7a5a', '#46503a']];
+/* cores dos treinos, na ordem da rotação (A, B, C, D…): 8 tons distintos, sem repetir o âmbar da corrida */
+const TONS = [['#c24a37', '#8e2f22'], ['#7d8c47', '#4f5b2a'], ['#557c88', '#30505a'], ['#8a5876', '#5a344e'],
+  ['#6a64a8', '#433e75'], ['#3f8a74', '#255a4b'], ['#b0587a', '#7a3552'], ['#8b6a4e', '#5c4532']];
 function tomDe(k){
   if(k === 'corrida') return ['#d39a45', '#9c6519'];
   if(k === LIVRE) return ['#5c5953', '#34322e'];
-  const i = rotacao().indexOf(k); return TONS[(i < 0 ? 0 : i) % TONS.length];
+  const ordem = [...new Set([...rotacao(), ...Object.keys(plano().treinos)])], i = ordem.indexOf(k);
+  return TONS[(i < 0 ? 0 : i) % TONS.length];
 }
-const HALO = ['#7d8c47', '#6d7a5a']; // tons verdes: halo claro atrás da imagem para o músculo verde não sumir
+const IC_TENIS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5c0-2 1-6 2.5-8.5l3.5 1.2c.3 1.6 1.4 2.8 3 3.3l5.5 1.6c2 .6 3.5 1.6 3.5 3.4v1H3z"/><path d="M3 19.5h18M9.5 11l1.5-1.2M11.5 12.5l1.5-1.2"/></svg>';
+const HALO = ['#7d8c47', '#6d7a5a', '#3f8a74']; // tons verdes: halo claro atrás da imagem para o músculo verde não sumir
 const estiloTom = k => { const [a, b] = tomDe(k); return `--t1:${a};--t2:${b}`; };
 function figuraTreino(k){
   if(k === 'corrida' || k === LIVRE) return '';
@@ -833,12 +837,15 @@ function telaHoje(){
   const topo = bannerSalvo();
   const tt = tipoAtual(); if(tt === LIVRE) keys.push(LIVRE);
   if(!t){
+    const sug = !(retroAberto && retroData && retroData !== diaISO()) && db.sessoes.length ? proximoRot() : null;
     const opcoes = keys.map(k => {
       const foco = k === 'corrida' ? 'Cardio' : plano().treinos[k].foco;
-      return `<button type="button" class="escolha" data-tipo="${k}">
-        <span class="e-letra">${k === 'corrida' ? 'R' : k}</span>
+      const ex = k === 'corrida' ? null : (plano().treinos[k].ex || []).find(e => temFoto(e.id));
+      const ico = k === 'corrida' ? IC_TENIS : ex ? fotoEx(ex.id) : `<b>${k}</b>`;
+      return `<button type="button" class="escolha${k === sug ? ' sug' : ''}" data-tipo="${k}">
+        <span class="e-ico" style="--c:${tomDe(k)[0]}">${ico}${ex ? `<i>${k}</i>` : ''}</span>
         <span class="e-txt"><span class="e-nome">${k === 'corrida' ? 'Corrida' : 'Treino ' + k}</span><span class="e-foco">${esc(foco)}</span></span>
-        <span class="e-quando">${quandoFoi(k)}</span></button>`;
+        <span class="e-quando">${quandoFoi(k)}${k === sug ? '<em>sugerido</em>' : ''}</span></button>`;
     }).join('');
     const outroDia = retroAberto && retroData && retroData !== diaISO();
     const retroBox = retroAberto
@@ -1677,7 +1684,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v74 · dez/2026';
+const VERSAO = 'v75 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 function telaPlano(){
   const p = plano();
