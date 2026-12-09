@@ -1677,7 +1677,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v72 · dez/2026';
+const VERSAO = 'v73 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 function telaPlano(){
   const p = plano();
@@ -1731,8 +1731,10 @@ function telaPlano(){
   const series = p.rotacao.map(k => p.treinos[k].ex.reduce((a, e) => a + e.series, 0));
   const blocos = p.rotacao.map(k => {
     const t = p.treinos[k];
-    return `<div><div class="sec"><span>Treino ${k}</span><span>${esc(t.foco)}</span></div><div class="card"><ul class="plano">${
-      t.ex.map(e => `<li><span class="nome-i" style="color:inherit;font:inherit;flex:1;white-space:normal">${esc(e.nome)}${FICHAS[e.id] ? `<button type="button" class="info" data-ficha="${e.id}" aria-label="Ver ficha de ${esc(e.nome)}"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="6.2" r="1.2" fill="currentColor"/><path d="M10 9.2v5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>` : ''}</span><span>${ehCardio(e.id) ? `${e.reps[0]}–${e.reps[1]} min` : `${e.series} × ${e.reps[0]}–${e.reps[1]}`}</span></li>`).join('')}</ul></div></div>`;
+    return `<div><div class="sec"><span><i class="pl-dot" style="background:${tomDe(k)[0]}"></i>Treino ${k}</span><span>${esc(t.foco)}</span></div><div class="card"><ul class="plano pl-mini">${
+      t.ex.map(e => { const img = temFoto(e.id) ? fotoEx(e.id) : '';
+        const th = FICHAS[e.id] ? `<button type="button" class="pl-th" data-ficha="${e.id}" aria-label="Ver ficha de ${esc(e.nome)}">${img}</button>` : `<span class="pl-th">${img}</span>`;
+        return `<li>${th}<span class="pl-n">${esc(e.nome)}</span><span class="pl-s">${ehCardio(e.id) ? `${e.reps[0]}–${e.reps[1]} min` : `${e.series} × ${e.reps[0]}–${e.reps[1]}`}</span></li>`; }).join('')}</ul></div></div>`;
   }).join('');
   return topo + `<div class="sec"><span>Seus planos</span><span>${lista.length} ${lista.length === 1 ? 'plano' : 'planos'}</span></div>
     <div class="card">${seletor}

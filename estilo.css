@@ -1168,3 +1168,12 @@ html body .hm-hero.com-painel .hm-h-btn{grid-area:btn}
 html body .hm-h-rot.pausa{display:block;text-transform:none;letter-spacing:0;font-size:13px;line-height:1.35}
 html body .hm-h-rot.pausa::before{display:none}
 .hm-pausa{color:var(--corrida);font-weight:700}
+
+/* ===== R37 · 3A: plano com miniatura no lugar do "i" ===== */
+.pl-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+html body ul.plano.pl-mini li{display:flex;align-items:center;gap:12px;padding-top:8px;padding-bottom:8px}
+.pl-th{flex:none;display:block;width:44px;height:44px;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--field);cursor:pointer}
+span.pl-th{cursor:default}
+.pl-th .foto-ex{width:100%;height:100%;object-fit:contain;display:block}
+html body ul.plano.pl-mini .pl-n{flex:1;min-width:0;text-align:left;color:var(--ink);font-weight:500}
+html body ul.plano.pl-mini .pl-s{align-self:center;white-space:nowrap;font-variant-numeric:tabular-nums}
