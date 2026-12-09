@@ -1677,7 +1677,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v73 · dez/2026';
+const VERSAO = 'v74 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 function telaPlano(){
   const p = plano();
@@ -2467,6 +2467,8 @@ document.addEventListener('visibilitychange', () => {
   else if(escondidoEm && Date.now() - escondidoEm > 30 * 6e4 && !emAndamento() && aba === 'hoje') aba = 'inicio';
   if(!document.hidden && aba !== 'editor' && aba !== 'metas' && !document.activeElement?.matches('input,select')) render();
   else gerirTela();
+  /* aba que fica aberta muito tempo (PC): ao voltar a ela, procura versão nova do app */
+  if(!document.hidden && 'serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
 });
 
 /* app instalável */
