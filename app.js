@@ -734,6 +734,7 @@ function folhaMais(){
     <div class="folha-alca" aria-hidden="true"></div>
     <button type="button" class="mais-op" data-acao="livre-montar"><span class="mais-ic">+</span><span><b>Treino personalizado</b><small>${ult ? `${esc(ult.nome)} · último em ${fmtData(new Date(ult.em))}` : 'monte com qualquer exercício'}</small></span><i>›</i></button>
     <button type="button" class="mais-op" data-acao="retro-abrir"><span class="mais-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span><b>Treino de outro dia</b><small>A, B, C ou corrida em uma data passada</small></span><i>›</i></button>
+    <button type="button" class="mais-op" data-acao="peso-novo"><span class="mais-ic"><svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="15" rx="3.5"/><path d="M8.8 10a3.2 3.2 0 0 1 6.4 0"/><path d="M12 10l1.4-1.5"/></svg></span><span><b>Registrar peso</b><small>${(() => { const u = pesosOrd().pop(); return u ? `último: ${fmtKg(u.kg)} em ${fmtData(dataDeISO(u.data))}` : 'acompanhe o seu peso corporal'; })()}</small></span><i>›</i></button>
   </section></div>`;
 }
 /* montar o treino personalizado */
@@ -1497,7 +1498,7 @@ function painelHist(soDet){
       <div class="card hp-det ${histEx ? '' : 'auto'}">${det}</div></div>`
     : '<div class="card"><p class="chart-vazio">Registre cargas para ver a evolução dos exercícios.</p></div>';
   if(soDet) return det ? `<div class="hp-tela">${det}</div>` : '';
-  return `${painelPC()}${painelCel()}<div class="hp-topo">${filtros}</div>${numsHtml}${destHtml}
+  return `${painelPC()}${painelCel()}${cardPeso()}<div class="hp-topo">${filtros}</div>${numsHtml}${destHtml}
     <div class="hp-duo"><div class="card"><p class="rot">Semana a semana</p>${semHtml}</div>
       <div class="card"><p class="rot">Séries por músculo · média por semana</p>${volHtml}</div></div>
     ${cargasHtml ? `<div class="metas-grid">${cargasHtml}</div>` : ''}
@@ -1630,6 +1631,76 @@ function painelCel(){
     <svg viewBox="0 0 ${X0 + SEM * (C + G) - G} ${Y0 + 7 * (C + G) - G}" class="pc-heat">${meses}${dias}${cel}</svg><div class="pc-leg">${leg}</div></div></div>`;
 }
 
+/* ===== R40 · peso corporal: registro pelo + do Início, gráfico no Histórico ===== */
+let pesoAberto = null;   // { id?, data: 'aaaa-mm-dd', kg: '' }
+let pesoTodos = false;
+const pesosOrd = () => [...(db.pesos || [])].sort((a, b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
+const fmtKg = v => fmtNum(Math.round(v * 10) / 10) + ' kg';
+function abrirPeso(id){
+  const p = id && (db.pesos || []).find(x => String(x.id) === String(id));
+  pesoAberto = p ? { id: p.id, data: p.data, kg: fmtNum(p.kg) } : { data: diaISO(), kg: '' };
+  maisAberto = false; render(); setTimeout(() => $('#peso-kg')?.focus(), 30);
+}
+function folhaPeso(){
+  const p = pesoAberto, ps = pesosOrd(), ant = [...ps].reverse().find(x => x.data !== p.data && String(x.id) !== String(p.id));
+  return `<div class="folha-fundo" data-fundo="peso"><section class="folha peso-f" role="dialog" aria-modal="true" aria-label="Registrar peso">
+    <div class="folha-alca" aria-hidden="true"></div>
+    <p class="peso-tit">${p.id ? 'Editar pesagem' : 'Registrar peso'}</p>
+    <div class="peso-campos">
+      <label><span class="lb">Data</span><input class="inp" type="date" id="peso-data" data-peso="data" value="${esc(p.data)}" max="${diaISO()}"></label>
+      <label><span class="lb">Peso (kg)</span><input class="inp peso-kg" id="peso-kg" data-peso="kg" inputmode="decimal" placeholder="${ant ? fmtNum(ant.kg) : '0,0'}" value="${esc(p.kg)}" autocomplete="off"></label>
+    </div>
+    ${ant ? `<p class="cs">Anterior: ${fmtKg(ant.kg)} em ${fmtData(dataDeISO(ant.data))}</p>` : ''}
+    <button type="button" class="btn peso-salvar" data-acao="peso-salvar">Salvar</button>
+    ${p.id ? '<button type="button" class="lnk peso-apagar" data-acao="peso-apagar">Apagar esta pesagem</button>' : ''}
+  </section></div>`;
+}
+function salvarPeso(){
+  const p = pesoAberto, kg = num(p.kg);
+  if(!p.data || p.data > diaISO()){ toast('Escolha uma data até hoje.'); return; }
+  if(kg === null || kg < 25 || kg > 350){ toast('Digite o peso em kg, por exemplo 82,4.'); $('#peso-kg')?.focus(); return; }
+  db.pesos = db.pesos || [];
+  /* uma pesagem por dia: registrar de novo no mesmo dia substitui */
+  const mesmoDia = db.pesos.find(x => x.data === p.data && String(x.id) !== String(p.id));
+  if(mesmoDia){ db.pesos = db.pesos.filter(x => x !== mesmoDia); (db.apagados = db.apagados || []).push('peso:' + mesmoDia.id); }
+  const ex = p.id && db.pesos.find(x => String(x.id) === String(p.id));
+  if(ex){ ex.data = p.data; ex.kg = Math.round(kg * 10) / 10; ex.em = Date.now(); }
+  else db.pesos.push({ id: Date.now(), data: p.data, kg: Math.round(kg * 10) / 10, em: Date.now() });
+  pesoAberto = null; save(); render(); toast('Peso salvo');
+}
+function apagarPeso(){
+  const id = pesoAberto && pesoAberto.id; if(!id || !confirm('Apagar esta pesagem?')) return;
+  db.pesos = (db.pesos || []).filter(x => String(x.id) !== String(id)); (db.apagados = db.apagados || []).push('peso:' + id);
+  pesoAberto = null; save(); render();
+}
+function graficoPeso(ps){
+  const W = 330, H = 110, d = x => dataDeISO(x.data).getTime();
+  const t1 = Date.now(), t0 = Math.min(d(ps[0]), t1 - 14 * DIA);
+  const mn = Math.min(...ps.map(p => p.kg)) - .4, mx = Math.max(...ps.map(p => p.kg)) + .4;
+  const X = t => 4 + (t - t0) / Math.max(1, t1 - t0) * (W - 8), Y = v => 6 + (mx - v) / Math.max(.1, mx - mn) * (H - 12);
+  /* linha: média dos últimos 7 dias em cada pesagem (o peso oscila de um dia para o outro) */
+  const mm = ps.map(p => { const j = ps.filter(q => d(q) <= d(p) && d(q) > d(p) - 7 * DIA); return [X(d(p)), Y(j.reduce((a, b) => a + b.kg, 0) / j.length)]; });
+  const u = ps[ps.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H + 16}" class="peso-g" role="img" aria-label="Gráfico do peso">${ps.map(p => `<circle cx="${X(d(p)).toFixed(1)}" cy="${Y(p.kg).toFixed(1)}" r="2.3" class="pt"><title>${fmtData(dataDeISO(p.data))} · ${fmtKg(p.kg)}</title></circle>`).join('')}
+    ${mm.length > 1 ? `<polyline points="${mm.map(q => q.map(n => n.toFixed(1)).join(',')).join(' ')}"/>` : ''}<circle cx="${X(d(u)).toFixed(1)}" cy="${Y(u.kg).toFixed(1)}" r="4.5" class="ul"/>
+    <text x="2" y="${H + 13}">${fmtData(new Date(t0))}</text><text x="${W - 2}" y="${H + 13}" class="e">hoje</text></svg>`;
+}
+function cardPeso(){
+  const todos = pesosOrd(); if(!todos.length) return '';
+  const desde = diaISO(new Date(Date.now() - 90 * DIA)), ps = todos.filter(p => p.data >= desde);
+  const u = todos[todos.length - 1], base = ps.length > 1 ? ps[0] : null;
+  const dif = base ? Math.round((u.kg - base.kg) * 10) / 10 : null;
+  const dias = base ? diasEntre(dataDeISO(base.data), dataDeISO(u.data)) : 0;
+  const quando = dias >= 80 ? 'em 3 meses' : dias >= 28 ? `em ${Math.round(dias / 30)} ${plural(Math.round(dias / 30), 'mês', 'meses')}` : `desde ${fmtData(dataDeISO(base?.data || u.data))}`;
+  const lista = [...todos].reverse(), N = pesoTodos ? lista.length : 4;
+  return `<section class="card peso-card"><div class="peso-cab"><p class="rot">Peso corporal</p><button type="button" class="mini-btn" data-acao="peso-novo">+ Registrar</button></div>
+    <div class="peso-res"><b>${fmtKg(u.kg)}</b>${dif !== null ? `<span class="${dif < 0 ? 'neg' : ''}">${dif > 0 ? '+' : ''}${fmtNum(dif)} kg ${quando}</span>` : `<span>${fmtData(dataDeISO(u.data))}</span>`}</div>
+    <div class="peso-corpo"><div class="peso-gw">${ps.length >= 2 ? graficoPeso(ps) + '<p class="cs peso-leg">Pontos: cada pesagem · linha: média da semana</p>' : ''}</div>
+    <div class="peso-lw"><ul class="peso-lista">${lista.slice(0, N).map((p, i) => { const pr = lista[i + 1], dd = pr ? Math.round((p.kg - pr.kg) * 10) / 10 : null;
+      return `<li><button type="button" data-peso-edit="${p.id}"><span>${fmtData(dataDeISO(p.data))}</span><b>${fmtKg(p.kg)}</b><em class="${dd < 0 ? 'neg' : ''}">${dd === null ? '' : (dd > 0 ? '+' : dd === 0 ? '±' : '') + fmtNum(dd)}</em></button></li>`; }).join('')}</ul>
+    ${lista.length > 4 ? `<button type="button" class="hp-mais" data-acao="peso-todos">${pesoTodos ? 'Mostrar menos' : `Ver todas as ${lista.length}`}</button>` : ''}</div></div></section>`;
+}
+
 let histRolagem = 0, histTodos = false, histRegs = 8;
 const telaEstreita = () => matchMedia('(max-width: 899px)').matches;
 function telaHistorico(){
@@ -1684,7 +1755,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v75 · dez/2026';
+const VERSAO = 'v76 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 function telaPlano(){
   const p = plano();
@@ -2042,6 +2113,7 @@ function render(){
   atualizarNuvemIcone();
   const telas = { inicio: telaHome, hoje: telaHoje, montar: telaMontar, historico: telaHistorico, plano: telaPlano, editor: telaEditor, gerador: telaGerador, metas: telaMetas };
   let html = telas[aba]() + (fichaAberta ? folhaFicha(fichaAberta) : '');
+  if(pesoAberto && !html.includes('folha-fundo')) html += folhaPeso();
   if(concluido && !html.includes('folha-fundo')) html += folhaConcluido(concluido);
   if(instalarAberto && !html.includes('folha-fundo')) html += folhaInstalar(true);
   $('#app').innerHTML = html;
@@ -2089,6 +2161,7 @@ document.querySelector('nav.menu').addEventListener('click', e => {
 
 $('#app').addEventListener('input', e => {
   const el = e.target;
+  if(el.dataset.peso && pesoAberto){ pesoAberto[el.dataset.peso] = el.value.trim(); return; }
   if(el.dataset.ex && !el.dataset.er){
     const t = tipoAtual();
     const rd = rascunho(t);
@@ -2188,6 +2261,7 @@ $('#app').addEventListener('change', e => {
 });
 
 $('#app').addEventListener('click', e => {
+  const pe = e.target.closest('[data-peso-edit]'); if(pe){ abrirPeso(pe.dataset.pesoEdit); return; }
   if(e.target.dataset && e.target.dataset.fecharFicha){ fichaAberta = null; render(); return; }
   const el = e.target.closest('button'); if(!el || el.disabled) return;
   if(el.dataset.ficha){ fichaAberta = el.dataset.ficha; render(); return; }
@@ -2418,6 +2492,10 @@ $('#app').addEventListener('click', e => {
   if(acao === 'metas-editar'){ metasEditando = true; render(); return; }
   if(acao === 'metas-pronto'){ metasEditando = false; render(); return; }
   if(acao === 'mais'){ maisAberto = true; render(); return; }
+  if(acao === 'peso-novo'){ abrirPeso(); return; }
+  if(acao === 'peso-salvar'){ salvarPeso(); return; }
+  if(acao === 'peso-apagar'){ apagarPeso(); return; }
+  if(acao === 'peso-todos'){ pesoTodos = !pesoTodos; render(); return; }
   if(acao === 'livre-montar'){
     maisAberto = false; montBusca = ''; montFiltro = 'tudo';
     const rd = db.rascunhos[rascKey(LIVRE)];
@@ -2464,7 +2542,7 @@ document.addEventListener('keydown', e => {
   if(e.key !== 'Escape') return;
   if(fichaAberta){ fichaAberta = null; render(); } else if(concluido){ concluido = null; render(); }
 });
-$('#app').addEventListener('click', e => { if(e.target.dataset && e.target.dataset.fundo === 'concluido'){ concluido = null; render(); } if(e.target.dataset && e.target.dataset.fundo === 'mais'){ maisAberto = false; render(); } });
+$('#app').addEventListener('click', e => { if(e.target.dataset && e.target.dataset.fundo === 'concluido'){ concluido = null; render(); } if(e.target.dataset && e.target.dataset.fundo === 'mais'){ maisAberto = false; render(); } if(e.target.dataset && e.target.dataset.fundo === 'peso'){ pesoAberto = null; render(); } });
 
 /* atualiza a data ao voltar para o app num outro dia */
 let escondidoEm = 0;

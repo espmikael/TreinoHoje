@@ -114,6 +114,13 @@ function mesclar(L, R, localMaisNovo){
   (R.sessoes || []).forEach(s => porId.set(String(s.id), s));
   (L.sessoes || []).forEach(s => porId.set(String(s.id), s));     // a edição deste aparelho vence
   base.sessoes = [...porId.values()].filter(s => !apagados.includes(String(s.id))).sort((a, b) => new Date(a.data) - new Date(b.data));
+  /* pesos: mescla pelos ids, como as sessões; uma pesagem por dia (fica a editada por último) */
+  const pz = new Map();
+  (R.pesos || []).forEach(p => pz.set(String(p.id), p));
+  (L.pesos || []).forEach(p => pz.set(String(p.id), p));
+  const porDia = new Map();
+  [...pz.values()].filter(p => !apagados.includes('peso:' + p.id)).forEach(p => { const o = porDia.get(p.data); if(!o || (p.em || 0) > (o.em || 0)) porDia.set(p.data, p); });
+  base.pesos = [...porDia.values()].sort((a, b) => a.data < b.data ? -1 : 1);
   base.apagados = apagados;
   return base;
 }
