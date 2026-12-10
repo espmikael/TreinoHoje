@@ -1755,8 +1755,9 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v86 · dez/2026';
+const VERSAO = 'v87 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
+let planoVista = (()=>{ try{ return localStorage.getItem('th-plano-vista') === 'galeria' ? 'galeria' : 'lista'; }catch(e){ return 'lista'; } })();
 function telaPlano(){
   const p = plano();
   const lista = Object.values(db.planos);
@@ -1822,7 +1823,10 @@ function telaPlano(){
         <button type="button" class="mini-btn" data-acao="novo">Novo</button>
         <button type="button" class="mini-btn" data-acao="gerador">Gerar</button>
       </div></div>
-    <div class="plano-grid">${blocos}</div>
+    <div class="pl-vista pc-only" role="group" aria-label="Visualização do plano"><span>Ver como</span>
+      <button type="button" data-acao="pl-vista" data-v="lista" class="${planoVista === 'lista' ? 'on' : ''}" aria-pressed="${planoVista === 'lista'}">Lista</button>
+      <button type="button" data-acao="pl-vista" data-v="galeria" class="${planoVista === 'galeria' ? 'on' : ''}" aria-pressed="${planoVista === 'galeria'}">Galeria</button></div>
+    <div class="plano-grid${planoVista === 'galeria' ? ' pl-gal' : ''}">${blocos}</div>
     <div class="sec"><span>Método</span></div>
     <div class="card txt">
       <p><b>Séries de trabalho:</b> 2–3 por exercício, até 1–2 repetições da falha. Aquecimento não conta.</p>
@@ -2516,6 +2520,7 @@ $('#app').addEventListener('click', e => {
   if(acao === 'fechar-banner'){ ultimaSalva = null; render(); }
   if(acao === 'conc-fechar'){ concluido = null; render(); return; }
   if(acao === 'conc-share'){ if(concluido) compartilhar(concluido); return; }
+  if(acao === 'pl-vista'){ planoVista = el.dataset.v === 'galeria' ? 'galeria' : 'lista'; try{ localStorage.setItem('th-plano-vista', planoVista); }catch(e){} render(); return; }
   if(acao === 'editar'){ abrirEditor(plano()); render(); window.scrollTo(0, 0); }
   if(acao === 'novo'){ abrirEditor(null); render(); window.scrollTo(0, 0); }
   if(acao === 'gerador'){ aba = 'gerador'; render(); window.scrollTo(0, 0); }
