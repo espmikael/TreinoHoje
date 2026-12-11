@@ -1,7 +1,7 @@
 /* TreinoHoje — service worker: faz o app abrir sem internet.
    Ao mudar arquivos do app, aumente o número da versão abaixo. */
-const CACHE = 'treinohoje-v92';
-const CACHE_IMG = 'treinohoje-img-5'; // ilustrações: ficam guardadas entre versões; troque o número se substituir imagens
+const CACHE = 'treinohoje-v93';
+const CACHE_IMG = 'treinohoje-img-6'; // ilustrações: ficam guardadas entre versões; troque o número se substituir imagens
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon.svg', './icon-maskable-512.png', './estilo.css', './app.js', './exercicios.js', './nuvem.js'];
 
 self.addEventListener('install', e => {
