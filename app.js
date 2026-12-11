@@ -581,6 +581,14 @@ function painelTreino(k, exAtual){
   const img = temFoto(e.id) ? fotoEx(e.id) : desenhoPose(e.id, 'B');
   return `<div class="hm-painel" aria-hidden="true"><div class="hm-p-fig">${img}</div></div>`;
 }
+/* R41 · opção B: fileira com a miniatura de cada exercício do treino */
+function previaTreino(k){
+  const lista = (plano().treinos[k]?.ex || []).filter(e => temFoto(e.id));
+  if(lista.length < 2) return '';
+  const max = 7, mostra = lista.length > max ? lista.slice(0, max - 1) : lista, resto = lista.length - mostra.length;
+  return `<div class="hm-prev"><p class="hm-prev-t">Hoje no treino</p><div class="hm-prev-l">${mostra.map(e =>
+    FICHAS[e.id] ? `<button type="button" class="hm-prev-i" data-ficha="${e.id}" aria-label="Ver ficha de ${esc(e.nome)}">${fotoEx(e.id)}</button>` : `<span class="hm-prev-i">${fotoEx(e.id)}</span>`).join('')}${resto ? `<span class="hm-prev-i hm-prev-mais">+${resto}</span>` : ''}</div></div>`;
+}
 const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 /* =========================================================
    AVISOS DO INÍCIO (rodada 20): o app percebendo as coisas
@@ -820,7 +828,7 @@ function telaHome(){
       <p class="hm-h-rot${pz ? ' pausa' : ''}">${rotulo}</p>
       <h1 class="hm-h-tit">Treino ${esc(prox)}</h1>
       ${tr.foco ? `<p class="hm-h-foco">${esc(tr.foco)}</p>` : ''}
-      <p class="hm-h-info">${tr.ex.length} exercícios · ${seriesPrevistas(prox)} séries${q !== 'nunca' ? `<br>último ${esc(prox)} ${q}` : ''}</p></div>
+      </div>${previaTreino(prox)}
       <button type="button" class="hm-h-btn" data-tipo="${prox}" data-home="1">${outroDia ? 'Lançar' : 'Começar'} Treino ${esc(prox)}</button></section>
       <div class="hm-chips">${chips}</div>
       ${retroAberto ? `<div class="card retro-box hm-retro"><label class="lb" for="retro-data">Data do treino</label>
@@ -1755,7 +1763,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v88 · dez/2026';
+const VERSAO = 'v89 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 let planoVista = (()=>{ try{ return localStorage.getItem('th-plano-vista') === 'galeria' ? 'galeria' : 'lista'; }catch(e){ return 'lista'; } })();
 function telaPlano(){
