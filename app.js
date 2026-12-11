@@ -1755,7 +1755,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v87 · dez/2026';
+const VERSAO = 'v88 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 let planoVista = (()=>{ try{ return localStorage.getItem('th-plano-vista') === 'galeria' ? 'galeria' : 'lista'; }catch(e){ return 'lista'; } })();
 function telaPlano(){
@@ -2566,8 +2566,15 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   const tinhaControle = !!navigator.serviceWorker.controller;
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  /* aba aberta o dia todo no PC: procura versão nova a cada 20 min e ao focar a janela */
+  const procurarVersao = () => navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+  setInterval(procurarVersao, 20 * 6e4);
+  window.addEventListener('focus', procurarVersao);
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if(!tinhaControle || document.getElementById('nova-versao')) return;
+    /* sem nada em edição nem treino rolando: atualiza sozinho */
+    const seguro = aba !== 'editor' && aba !== 'metas' && !document.activeElement?.matches('input,select,textarea') && !(typeof emAndamento === 'function' && emAndamento());
+    if(seguro){ location.reload(); return; }
     const d = document.createElement('div');
     d.id = 'nova-versao'; d.className = 'nova-versao'; d.setAttribute('role', 'status');
     d.innerHTML = '<span>Nova versão do app disponível</span><button type="button" class="mini-btn">Atualizar</button>';
