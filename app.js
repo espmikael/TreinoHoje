@@ -333,6 +333,7 @@ function mudancasDe(s){
   return out;
 }
 let concAnim = false;            // treino completo recém-concluído: anima o ✓ uma vez
+let concNovo = false;            // registro recém-salvo: números entrando + semana enchendo (R42)
 function folhaConcluido(id){
   const s = db.sessoes.find(x => x.id === id); if(!s) return '';
   const ts = tituloSessao(s); const corrida = s.tipo === 'corrida';
@@ -353,7 +354,7 @@ function folhaConcluido(id){
       const recs = mud.filter(m => m.rec).length;
       const resto = [conta('igual') ? `${conta('igual')} ${plural(conta('igual'), 'igual', 'iguais')} à última vez` : '', conta('cai') ? `${conta('cai')} abaixo da última vez` : '', conta('novo') ? `${conta('novo')} ${plural(conta('novo'), 'novo', 'novos')}` : ''].filter(Boolean).join(' · ');
       corpo = `<div class="cc-nums"><div><b class="ok">${sobe.length}</b><span>${plural(sobe.length, 'subiu', 'subiram')}</span></div><div><b class="rec">${recs}</b><span>${plural(recs, 'recorde', 'recordes')}</span></div><div><b>${conta('igual')}</b><span>${plural(conta('igual'), 'igual', 'iguais')}</span></div></div>
-        ${sobe.length ? `<p class="rot cc-rot">O que mudou desde a última</p>${sobe.slice(0, 5).map(m => `<div class="cc-l"><div><b>${esc(nomeEx(m.id))}</b><small>${m.det}</small></div>
+        ${sobe.length ? `<p class="rot cc-rot">O que mudou desde a última</p>${sobe.slice(0, 5).map((m, i) => `<div class="cc-l" style="--i:${i}"><div><b>${esc(nomeEx(m.id))}</b><small>${m.det}</small></div>
           <span class="cc-tags">${m.rec && !m.soRec ? '<em class="rec">recorde</em>' : ''}<em class="${m.soRec ? 'rec' : 'ok'}">${m.tag}</em></span></div>`).join('')}` : ''}
         ${resto ? `<p class="cs cc-resto">${sobe.length > 5 ? `Mais ${sobe.length - 5} subiram · ` : ''}${resto}.</p>` : ''}`;
     }
@@ -361,12 +362,14 @@ function folhaConcluido(id){
   const pode = db.desfazer && db.desfazer.id === s.id && Date.now() - db.desfazer.em < 5 * 60e3;
   const pronta = imgCache && imgCache.id === s.id;
   const anim = concAnim; concAnim = false;
+  const novo = concNovo; concNovo = false;
   const selo = `<div class="cc-selo${anim ? ' anim' : ''}" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21"/><path d="M15 24.5l6.5 6.5L34 18"/></svg>${anim ? Array.from({ length: 8 }, (_, i) => `<i style="--a:${i * 45}deg"></i>`).join('') : ''}</div>`;
-  return `<div class="folha-fundo" data-fundo="concluido"><section class="folha concluido" role="dialog" aria-modal="true" aria-labelledby="conc-tit">
+  return `<div class="folha-fundo" data-fundo="concluido"><section class="folha concluido${novo ? ' cc-novo' : ''}" role="dialog" aria-modal="true" aria-labelledby="conc-tit">
     <div class="folha-alca" aria-hidden="true"></div>
     <div class="cc-topo">${selo}<div><p class="rot">${corrida ? 'Corrida concluída' : 'Treino concluído'}</p>
       <h2 id="conc-tit">${esc(ts.nome)}${corrida ? '' : ' · ' + esc(ts.foco)}</h2></div></div>
     <p class="cs" style="font-size:15px;margin-top:6px">${linha}</p>
+    ${semanaConc(s, novo)}
     ${corpo || `<button type="button" class="conc-prev" data-acao="conc-share" aria-label="Compartilhar imagem do treino">
       ${pronta ? `<img src="${imgCache.url}" alt="">` : '<span class="conc-carregando">Gerando imagem…</span>'}
     </button>`}
@@ -374,6 +377,26 @@ function folhaConcluido(id){
       <button type="button" class="btn cc-fechar" data-acao="conc-fechar">Fechar</button></div>
     ${pode ? '<div class="acoes" style="justify-content:center;margin-top:2px"><button type="button" class="lnk" data-acao="desfazer">Desfazer</button></div>' : ''}
   </section></div>`;
+}
+/* R42 · opção 4: a semana do registro, com o dia de hoje se pintando e o anel da meta andando */
+function semanaConc(s, anim){
+  if(!temMetaSemanal()) return '';
+  const ini = segunda(new Date(s.data)), corrida = s.tipo === 'corrida';
+  const tot = corrida ? db.metas.corrida : metaAcad(ini); if(!tot) return '';
+  const { g, c } = contaSemana(ini); const f = corrida ? c : g, antes = Math.max(0, f - 1);
+  const porDia = {};
+  db.sessoes.forEach(x => { const k = diaISO(new Date(x.data)); if(x.tipo === 'corrida'){ if(!porDia[k]) porDia[k] = 'corrida'; } else porDia[k] = x.tipo; });
+  const kS = diaISO(new Date(s.data)), hoje = diaISO(); let dias = '';
+  for(let i = 0; i < 7; i++){
+    const d = new Date(ini); d.setDate(d.getDate() + i); const k = diaISO(d), t = porDia[k];
+    dias += `<span class="hm-dia${t ? ' f' : ''}${k === hoje ? ' hoje' : ''}${k === kS ? ' novo' : ''}"><i${t ? ` style="background:${tomDe(t)[0]}"` : ''}>${t ? (t === 'corrida' ? '' : t === LIVRE ? '+' : esc(t)) : ''}</i><small>${['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'][i]}</small></span>`;
+  }
+  const C = 2 * Math.PI * 22, off = v => (C * (1 - Math.min(v, tot) / tot)).toFixed(1);
+  const falta = Math.max(0, tot - f);
+  const txt = !falta ? 'meta da semana batida ✓' : `${plural(falta, 'falta', 'faltam')} ${falta} ${corrida ? plural(falta, 'corrida', 'corridas') : plural(falta, 'treino', 'treinos')} para bater a meta`;
+  return `<div class="cc-sem${anim ? ' anim' : ''}"><div class="hm-dias" aria-hidden="true">${dias}</div>
+    <div class="cc-meta"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22"/><circle class="v" cx="26" cy="26" r="22" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off(f)}" style="--de:${off(antes)};--ate:${off(f)}"/></svg>
+    <div><b><span class="cc-num">${anim && antes !== f ? `<span class="a">${antes}</span>` : ''}<span class="d">${f}</span></span>/${tot} ${corrida ? 'corridas na semana' : 'na semana'}</b><small>${txt}</small></div></div></div>`;
 }
 async function prepararImagem(id){
   if(imgCache && imgCache.id === id) return imgCache;
@@ -1763,7 +1786,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v90 · dez/2026';
+const VERSAO = 'v91 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 let planoVista = (()=>{ try{ return localStorage.getItem('th-plano-vista') === 'galeria' ? 'galeria' : 'lista'; }catch(e){ return 'lista'; } })();
 function telaPlano(){
@@ -2467,7 +2490,7 @@ $('#app').addEventListener('click', e => {
     const id = Date.now(); const rt = dataRetro();
     const previstoDia = previstoDe(listaDia);
     db.sessoes.push({ id, data: (rt ? dataDeISO(rt) : new Date()).toISOString(), tipo: t, planoId: db.planoAtivo, nome: t === LIVRE ? nomeLivre(rd) : 'Treino ' + t, foco: treinoDe(t).foco, ex, previsto: previstoDia });
-    concAnim = Object.entries(previstoDia).every(([k, p]) => (ex[k] || []).length >= p.series);
+    concAnim = Object.entries(previstoDia).every(([k, p]) => (ex[k] || []).length >= p.series); concNovo = true;
     ordenarSessoes();
     db.desfazer = { id, rk: rascKey(t), rascunho: clone(rd), tipo: t, retro: rt, em: Date.now() };
     retroAberto = false; retroData = '';
@@ -2478,7 +2501,7 @@ $('#app').addEventListener('click', e => {
     const rd = db.rascunhos.corrida;
     if(!num(rd.km)){ toast('Informe a distância'); return; }
     const id = Date.now(); const rt = dataRetro();
-    db.sessoes.push({ id, data: (rt ? dataDeISO(rt) : new Date()).toISOString(), tipo: 'corrida', corrida: { ...rd } });
+    db.sessoes.push({ id, data: (rt ? dataDeISO(rt) : new Date()).toISOString(), tipo: 'corrida', corrida: { ...rd } }); concNovo = true;
     ordenarSessoes();
     db.desfazer = { id, rk: 'corrida', rascunho: clone(rd), tipo: 'corrida', retro: rt, em: Date.now() };
     retroAberto = false; retroData = '';
