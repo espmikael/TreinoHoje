@@ -751,6 +751,31 @@ function rotuloPausa(p){
   return `<span><span class="hm-pausa">${p.sem} dias sem treinar</span>${extra ? ' · ' + extra : ''}</span>`;
 }
 
+/* lançar treino de outro dia: um painel só, com a data e as opções */
+function retroPainel(){
+  const ok = retroData && retroData !== diaISO();
+  const d1 = new Date(); d1.setDate(d1.getDate() - 1);
+  const d2 = new Date(); d2.setDate(d2.getDate() - 2);
+  const rap = [[diaISO(d1), 'Ontem'], [diaISO(d2), 'Anteontem']].map(([iso, n]) =>
+    `<button type="button" class="rt-dia${retroData === iso ? ' on' : ''}" data-acao="retro-dia" data-d="${iso}">${n}<small>${fmtDia(iso)}</small></button>`).join('');
+  const keys = [...rotacao(), 'corrida'];
+  const opcoes = keys.map(k => {
+    const foco = k === 'corrida' ? 'Cardio' : plano().treinos[k].foco;
+    const ex = k === 'corrida' ? null : (plano().treinos[k].ex || []).find(e => temFoto(e.id));
+    const ico = k === 'corrida' ? IC_TENIS : ex ? fotoEx(ex.id) : `<b>${k}</b>`;
+    return `<button type="button" class="escolha" data-tipo="${k}" data-home="1"${ok ? '' : ' disabled'}>
+      <span class="e-ico" style="--c:${tomDe(k)[0]}">${ico}${ex ? `<i>${k}</i>` : ''}</span>
+      <span class="e-txt"><span class="e-nome">${k === 'corrida' ? 'Corrida' : 'Treino ' + k}</span><span class="e-foco">${esc(foco)}</span></span>
+      <span class="e-quando">${quandoFoi(k)}</span></button>`;
+  }).join('');
+  return `<section class="card rt-pnl">
+    <div class="rt-cab"><h2>Treino de outro dia</h2><button type="button" class="lnk lnk-mini" data-acao="retro-fechar">Cancelar</button></div>
+    <p class="rt-passo"><b>1</b> Quando foi?</p>
+    <div class="rt-dias">${rap}${(() => { const outra = ok && !rap.includes('rt-dia on'); return `<label class="rt-dia rt-outra${outra ? ' on' : ''}">Outra data<input class="inp" type="date" id="retro-data" data-retro="1" value="${outra ? esc(retroData) : ''}"`; })()} min="${limiteRetro()}" max="${diaISO()}"></label></div>
+    <p class="rt-passo${ok ? '' : ' off'}"><b>2</b> O que você fez${ok ? ' em <em>' + fmtDia(retroData) + '</em>' : ''}?</p>
+    <div class="escolhas rt-op${ok ? '' : ' off'}">${opcoes}</div>
+  </section>`;
+}
 let maisAberto = false;
 function retroCaixa(){
   const od = retroAberto && retroData && retroData !== diaISO();
@@ -836,6 +861,8 @@ function telaHome(){
       ${agora}</div>
       <button type="button" class="hm-h-btn" data-tipo="${and.t}" data-home="1">Continuar treino</button></section>
       <div class="hm-chips">${[...rot, 'corrida'].filter(k => k !== and.t).map(k => `<button type="button" class="hm-chip" data-tipo="${k}" data-home="1"><i style="background:${tomDe(k)[0]}"></i>${k === 'corrida' ? 'Corrida' : k}</button>`).join('')}<button type="button" class="hm-chip hm-mais" data-acao="mais" aria-label="Treino personalizado ou de outro dia" aria-haspopup="dialog">+</button></div>`;
+  } else if(retroAberto){
+    principal = retroPainel();
   } else {
     const prox = proximoRot();
     const feitoHoje = db.sessoes.some(s => diaISO(new Date(s.data)) === diaISO() && s.tipo !== 'corrida');
@@ -853,13 +880,9 @@ function telaHome(){
       ${tr.foco ? `<p class="hm-h-foco">${esc(tr.foco)}</p>` : ''}
       </div>${previaTreino(prox)}
       <button type="button" class="hm-h-btn" data-tipo="${prox}" data-home="1">${outroDia ? 'Lançar' : 'Começar'} Treino ${esc(prox)}</button></section>
-      <div class="hm-chips">${chips}</div>
-      ${retroAberto ? `<div class="card retro-box hm-retro"><label class="lb" for="retro-data">Data do treino</label>
-        <input class="inp" type="date" id="retro-data" data-retro="1" value="${esc(retroData)}" min="${limiteRetro()}" max="${diaISO()}">
-        <p class="cs" style="margin-top:6px">${outroDia ? `Toque no treino acima: ele será registrado em <b>${fmtDia(retroData)}</b>.` : 'Escolha a data e depois o treino acima.'}</p>
-        <div class="acoes"><button type="button" class="lnk lnk-mini" data-acao="retro-fechar">Cancelar</button></div></div>` : ''}`;
+      <div class="hm-chips">${chips}</div>`;
   }
-  return topo + principal + (retroAberto && and ? retroCaixa() : '') + (maisAberto ? folhaMais() : '') + avisosHome() + lembreteBackup() + guiaPrimeiro() + cardMetas() + avisoInstalar() + cardsRodape();
+  return topo + principal + (retroAberto && and ? retroCaixa() : '') + (maisAberto ? folhaMais() : '') + (retroAberto ? '' : avisosHome()) + lembreteBackup() + guiaPrimeiro() + cardMetas() + avisoInstalar() + cardsRodape();
 }
 
 function telaHoje(){
@@ -901,7 +924,7 @@ function telaHoje(){
   }
   const banda = `<section class="tr-banda" style="${estiloTom(t)}">
     <div class="tr-pilulas" role="tablist" aria-label="Treino">${seg}</div>
-    <div class="tr-cab"><div><p class="tr-rot">${rt ? `Lançando em ${fmtDia(rt)} · <button type="button" class="lnk lnk-mini" data-acao="retro-hoje">usar hoje</button>` : t === 'corrida' ? 'Cardio' : t === LIVRE ? 'Personalizado' : 'Treino de hoje'}</p>
+    <div class="tr-cab"><div><p class="tr-rot${rt ? ' retro' : ''}">${rt ? `<span>Registrando em <b>${fmtDia(rt)}</b></span><button type="button" class="lnk lnk-mini" data-acao="retro-hoje">mudar para hoje</button>` : t === 'corrida' ? 'Cardio' : t === LIVRE ? 'Personalizado' : 'Treino de hoje'}</p>
       <h1>${t === 'corrida' ? 'Corrida' : t === LIVRE ? `<input class="tr-nome" id="livre-nome" type="text" maxlength="30" value="${esc(db.rascunhos[rascKey(LIVRE)]?.nome || '')}" placeholder="Treino personalizado" aria-label="Nome do treino">` : 'Treino ' + esc(t)}</h1><p class="tr-foco">${t === 'corrida' ? 'Ritmo confortável' : t === LIVRE ? 'fora do plano' : esc(plano().treinos[t].foco || '')}</p></div>${cont}</div></section>`;
   return topo + banda + (t === 'corrida' ? telaCorrida() : telaTreino(t));
 }
@@ -1786,7 +1809,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v94 · dez/2026';
+const VERSAO = 'v95 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 let planoVista = (()=>{ try{ return localStorage.getItem('th-plano-vista') === 'galeria' ? 'galeria' : 'lista'; }catch(e){ return 'lista'; } })();
 function telaPlano(){
@@ -2539,7 +2562,8 @@ $('#app').addEventListener('click', e => {
   }
   if(acao === 'mont-cancelar'){ mont = null; aba = 'inicio'; render(); window.scrollTo(0, 0); return; }
   if(acao === 'mont-comecar'){ if(mont && mont.lista.length) montarComecar(); return; }
-  if(acao === 'retro-abrir'){ maisAberto = false; aba = 'inicio'; retroAberto = true; retroData = ''; render(); setTimeout(() => $('#retro-data')?.focus(), 0); return; }
+  if(acao === 'retro-abrir'){ maisAberto = false; aba = 'inicio'; retroAberto = true; const o = new Date(); o.setDate(o.getDate() - 1); retroData = diaISO(o); render(); window.scrollTo(0, 0); return; }
+  if(acao === 'retro-dia'){ retroData = el.dataset.d; render(); return; }
   if(acao === 'retro-fechar'){ retroAberto = false; retroData = ''; render(); return; }
   if(acao === 'analise'){ analiseAberta = !analiseAberta; render(); return; }
   if(acao === 'add-plano'){ addPlano = !addPlano; render(); return; }
