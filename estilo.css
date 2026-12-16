@@ -1308,3 +1308,49 @@ span.hm-prev-i{cursor:default}
 html body .tr-rot.retro{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;width:fit-content;margin:0 0 10px;padding:6px 8px 6px 12px;border-radius:999px;background:rgba(0,0,0,.35);text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;opacity:1}
 html body .tr-rot.retro b{font-weight:700}
 html body .tr-rot.retro .lnk{font-size:12px;opacity:.85}
+
+/* R43 — Início: resumo e alternativas em cards */
+.hm-h-meta{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px;grid-column:1/-1}
+.hm-h-meta span{padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.26);color:#f3efe6;font-size:12.5px;font-weight:600}
+.hm-alt-rot{margin:16px 2px 8px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.hm-alts{display:grid;grid-template-columns:repeat(3,1fr) 44px;gap:8px;margin-bottom:14px}
+.hm-alt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:8px 10px 10px;border:0;border-top:3px solid var(--c);border-radius:16px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.hm-alt-img{display:grid;place-items:center;width:100%;height:62px;color:var(--c)}
+.hm-alt-img img{width:62px;height:62px;object-fit:contain}
+.hm-alt-img svg{width:36px;height:36px}
+.hm-alt-img>b{font-size:26px;color:var(--c)}
+.hm-alt>b{font-size:15px;font-weight:700;white-space:nowrap}
+.hm-alt small{font-size:12px;color:var(--muted)}
+.hm-alt-mais{align-items:center;justify-content:center;padding:0;border-top:0;font-size:24px;color:var(--muted)}
+.hm-alt-mais svg{width:22px;height:22px}
+.hm-alt-mais.on{box-shadow:inset 0 0 0 1.5px var(--ink)}
+@media (min-width:1000px){.hm-alts{grid-template-columns:repeat(3,1fr) 56px;gap:12px}.hm-alt-img{height:84px}.hm-alt-img img{width:84px;height:84px}}
+/* R43 — primeiro acesso */
+body.sem-menu nav.menu{display:none!important}
+.bv{max-width:560px;margin:0 auto;padding-top:8px}
+.bv-fig{width:150px;height:150px;margin:0 auto}
+.bv-fig img{width:100%;height:100%;object-fit:contain}
+.bv-tit{margin:4px 0 0;text-align:center;font-size:28px;line-height:1.15;font-weight:800}
+.bv .bv-sub{text-align:center;margin:8px 0 18px}
+.bv-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--field)}
+.bv-ic svg{width:22px;height:22px;fill:none;stroke:var(--brand);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bv-op{align-items:center;border-radius:16px;border-width:1.5px}
+.bv-tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--brand);color:var(--brand-ink);font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;vertical-align:2px}
+.bv-btn{width:100%;margin-top:6px}
+/* R43 — carga e reps maiores */
+html body .field input{font-size:20px!important}
+/* R43 — progresso preso no topo durante o treino */
+.tr-fixo{position:fixed;left:0;right:0;top:0;z-index:6;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transform:translateY(-110%);transition:transform .2s ease;pointer-events:none}
+body.tr-rolou .tr-fixo{transform:none}
+.tr-fixo-l{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--muted)}
+.tr-fixo-l b{font-size:14px;color:var(--ink)}
+.tr-fixo-p{height:5px;margin-top:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.tr-fixo-p i{display:block;height:100%;border-radius:9px;background:var(--t1,var(--brand));transition:width .25s ease}
+@media (min-width:1000px){.tr-fixo{left:50%;right:auto;width:min(1120px,calc(100% - 48px));transform:translate(-50%,-110%);border-radius:0 0 14px 14px}body.tr-rolou .tr-fixo{transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.tr-fixo,.tr-fixo-p i{transition:none}}
+@media (min-width:1000px){
+  html body #app > .hm-hero.com-painel{grid-template-areas:"txt pan" "meta meta" "prev prev" "btn btn"}
+  html body .hm-hero.com-painel .hm-h-meta{grid-area:meta;margin:0}
+  html body .hm-hero.com-painel .hm-h-meta span{font-size:13.5px;padding:5px 11px}
+}
+html body .bv .bv-btn{width:100%!important;max-width:none!important}

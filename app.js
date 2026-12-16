@@ -283,7 +283,7 @@ function quandoFoi(k){
       return dias === 0 ? 'feito hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`;
     }
   }
-  return 'nunca';
+  return 'primeira vez';
 }
 /* dias de calendário (meia-noite local), não blocos de 24 h: treino de ontem às 22 h visto hoje às 8 h = 1 dia */
 const diaDe = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -537,19 +537,25 @@ function cardsRodape(){
 
 let bvEscolha = 'pronto';        // primeiro acesso: pronto | gerar | zero
 let metasEditando = false;       // metas da semana abertas para editar na home
+const BV_IC = {
+  pronto: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+  gerar: '<svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.4L20 9l-4.4 3.8L17 19l-5-3-5 3 1.4-6.2L4 9l5.8-.6z"/></svg>',
+  zero: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>'
+};
 function telaBoasVindas(){
-  const op = (k, t, d) => `<button type="button" class="bv-op${bvEscolha === k ? ' on' : ''}" data-bv="${k}" aria-pressed="${bvEscolha === k}"><span class="bv-dot" aria-hidden="true"></span><span><b>${t}</b><small>${d}</small></span></button>`;
-  const p = PLANO_PADRAO; const focos = p.rotacao.map(k => p.treinos[k].foco.toLowerCase()).join(', ');
-  return cab('<span class="hm-verde">Primeiro acesso</span>', 'Vamos montar<br>teu treino') +
-    `<p class="cs bv-sub">Leva 1 minuto. Tudo fica salvo neste aparelho.</p>
-    <p class="rot bv-q">Como você quer começar?</p>
-    <div class="bv-ops" role="group" aria-label="Como começar">
-      ${op('pronto', 'Plano pronto · ' + p.rotacao.join(''), `${focos}. Dá pra editar depois.`)}
-      ${op('gerar', 'Gerar pelo meu objetivo', 'Responde 3 perguntas rápidas e o app monta o plano.')}
-      ${op('zero', 'Montar do zero', 'Escolhe os exercícios na biblioteca.')}
+  const op = (k, t, d, tag) => `<button type="button" class="bv-op${bvEscolha === k ? ' on' : ''}" data-bv="${k}" role="radio" aria-checked="${bvEscolha === k}"><span class="bv-ic" aria-hidden="true">${BV_IC[k]}</span><span><b>${t}${tag ? ' <em class="bv-tag">' + tag + '</em>' : ''}</b><small>${d}</small></span></button>`;
+  const p = PLANO_PADRAO; const n = p.rotacao.length;
+  const fig = temFoto('agachamento') ? `<div class="bv-fig" aria-hidden="true">${fotoEx('agachamento')}</div>` : '';
+  return `<section class="bv">${fig}
+    <h1 class="bv-tit">Vamos montar<br>seu treino</h1>
+    <p class="cs bv-sub">Leva 1 minuto. Dá pra mudar tudo depois.</p>
+    <div class="bv-ops" role="radiogroup" aria-label="Como você quer começar">
+      ${op('pronto', 'Plano pronto · ' + p.rotacao.join(''), `${n === 3 ? 'Três' : n} treinos prontos para começar hoje.`, 'Recomendado')}
+      ${op('gerar', 'Gerar pelo meu objetivo', '3 perguntas e o app monta o plano.')}
+      ${op('zero', 'Montar do zero', 'Você escolhe os exercícios.')}
     </div>
-    <button type="button" class="btn" data-acao="bv-continuar">Continuar</button>
-    <p class="cs bv-conta">Já usa em outro aparelho? <button type="button" class="lnk lnk-mini hm-verde" data-acao="bv-entrar">Entrar na conta</button></p>`;
+    <button type="button" class="btn bv-btn" data-acao="bv-continuar">Continuar</button>
+    <p class="cs bv-conta">Já usa em outro aparelho? <button type="button" class="lnk lnk-mini hm-verde" data-acao="bv-entrar">Entrar na conta</button></p></section>`;
 }
 function guiaPrimeiro(){
   if(db.sessoes.length) return '';
@@ -868,8 +874,13 @@ function telaHome(){
     const feitoHoje = db.sessoes.some(s => diaISO(new Date(s.data)) === diaISO() && s.tipo !== 'corrida');
     const tr = plano().treinos[prox];
     const outros = [...rot.filter(k => k !== prox), 'corrida'];
-    const chips = outros.map(k => `<button type="button" class="hm-chip" data-tipo="${k}" data-home="1"><i style="background:${tomDe(k)[0]}"></i>${k === 'corrida' ? 'Corrida' : k}</button>`).join('') +
-      `<button type="button" class="hm-chip hm-mais${retroAberto ? ' on' : ''}" data-acao="mais" aria-label="Treino personalizado ou de outro dia" aria-haspopup="dialog">${IC.mais || '+'}</button>`;
+    const alts = outros.map(k => {
+      const ex = k === 'corrida' ? null : (plano().treinos[k]?.ex || []).find(e => temFoto(e.id));
+      return `<button type="button" class="hm-alt" data-tipo="${k}" data-home="1" style="--c:${tomDe(k)[0]}"><span class="hm-alt-img">${k === 'corrida' ? IC_TENIS : ex ? fotoEx(ex.id) : `<b>${esc(k)}</b>`}</span><b>${k === 'corrida' ? 'Corrida' : 'Treino ' + esc(k)}</b><small>${quandoFoi(k)}</small></button>`;
+    }).join('') +
+      `<button type="button" class="hm-alt hm-alt-mais${retroAberto ? ' on' : ''}" data-acao="mais" aria-label="Treino personalizado ou de outro dia" aria-haspopup="dialog">${IC.mais || '+'}</button>`;
+    const exs = (tr.ex || []).filter(e => !ehCardio(e.id)), nSer = exs.reduce((s, e) => s + (+e.series || 0), 0);
+    const meta = exs.length ? `<p class="hm-h-meta"><span>${exs.length} ${plural(exs.length, 'exercício', 'exercícios')}</span><span>~${Math.max(15, Math.round((nSer * 2.5 + 5) / 5) * 5)} min</span><span>${nSer} ${plural(nSer, 'série', 'séries')}</span></p>` : '';
     const pz = !outroDia && !feitoHoje && db.sessoes.length ? pausaInfo() : null;
     const rotulo = outroDia ? 'Lançar treino de ' + fmtDia(retroData) : feitoHoje ? 'Treino de hoje feito ✓ · próximo' : !db.sessoes.length ? 'Primeiro treino' : pz ? rotuloPausa(pz) : hojeTxt + avisoPausaRotulo();
     const q = quandoFoi(prox);
@@ -878,9 +889,9 @@ function telaHome(){
       <p class="hm-h-rot${pz ? ' pausa' : ''}">${rotulo}</p>
       <h1 class="hm-h-tit">Treino ${esc(prox)}</h1>
       ${tr.foco ? `<p class="hm-h-foco">${esc(tr.foco)}</p>` : ''}
-      </div>${previaTreino(prox)}
+      </div>${meta}${previaTreino(prox)}
       <button type="button" class="hm-h-btn" data-tipo="${prox}" data-home="1">${outroDia ? 'Lançar' : 'Começar'} Treino ${esc(prox)}</button></section>
-      <div class="hm-chips">${chips}</div>`;
+      <p class="hm-alt-rot">Ou faça outro</p><div class="hm-alts">${alts}</div>`;
   }
   return topo + principal + (retroAberto && and ? retroCaixa() : '') + (maisAberto ? folhaMais() : '') + (retroAberto ? '' : avisosHome()) + lembreteBackup() + guiaPrimeiro() + cardMetas() + avisoInstalar() + cardsRodape();
 }
@@ -916,17 +927,19 @@ function telaHoje(){
     `<button type="button" role="tab" aria-selected="${k === t}" data-tipo="${k}" class="${k === t ? 'on' : ''}">${k === 'corrida' ? 'Corrida' : k === LIVRE ? 'Personalizado' : k}</button>`
   ).join('');
   const rt = dataRetro();
-  let cont = '';
+  let cont = '', fixo = '';
   if(t !== 'corrida'){
     const rd = db.rascunhos[rascKey(t)], lista = montarDia(plano(), t, rd).filter(e => !ehCardio(e.id));
     const tot = lista.reduce((a, e) => a + e.series, 0), feitas = lista.reduce((a, e) => a + Math.min(e.series, feitasDe(rd?.ex?.[e.id])), 0);
-    cont = `<div class="tr-cont"><b>${feitas}<span>/${tot}</span></b><small>séries</small></div><div class="tr-prog" aria-hidden="true"><i style="width:${tot ? Math.round(feitas / tot * 100) : 0}%"></i></div>`;
+    const pct = tot ? Math.round(feitas / tot * 100) : 0;
+    cont = `<div class="tr-cont"><b>${feitas}<span>/${tot}</span></b><small>séries</small></div><div class="tr-prog" aria-hidden="true"><i style="width:${pct}%"></i></div>`;
+    if(t !== LIVRE && tot) fixo = `<div class="tr-fixo" aria-hidden="true" style="${estiloTom(t)}"><div class="tr-fixo-l"><b>Treino ${esc(t)}</b><span>${feitas}/${tot} séries</span></div><div class="tr-fixo-p"><i style="width:${pct}%"></i></div></div>`;
   }
   const banda = `<section class="tr-banda" style="${estiloTom(t)}">
     <div class="tr-pilulas" role="tablist" aria-label="Treino">${seg}</div>
     <div class="tr-cab"><div><p class="tr-rot${rt ? ' retro' : ''}">${rt ? `<span>Registrando em <b>${fmtDia(rt)}</b></span><button type="button" class="lnk lnk-mini" data-acao="retro-hoje">mudar para hoje</button>` : t === 'corrida' ? 'Cardio' : t === LIVRE ? 'Personalizado' : 'Treino de hoje'}</p>
       <h1>${t === 'corrida' ? 'Corrida' : t === LIVRE ? `<input class="tr-nome" id="livre-nome" type="text" maxlength="30" value="${esc(db.rascunhos[rascKey(LIVRE)]?.nome || '')}" placeholder="Treino personalizado" aria-label="Nome do treino">` : 'Treino ' + esc(t)}</h1><p class="tr-foco">${t === 'corrida' ? 'Ritmo confortável' : t === LIVRE ? 'fora do plano' : esc(plano().treinos[t].foco || '')}</p></div>${cont}</div></section>`;
-  return topo + banda + (t === 'corrida' ? telaCorrida() : telaTreino(t));
+  return topo + banda + fixo + (t === 'corrida' ? telaCorrida() : telaTreino(t));
 }
 
 function rascKey(t){ return db.planoAtivo + ':' + t; }
@@ -1809,7 +1822,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v95 · dez/2026';
+const VERSAO = 'v96 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 let planoVista = (()=>{ try{ return localStorage.getItem('th-plano-vista') === 'galeria' ? 'galeria' : 'lista'; }catch(e){ return 'lista'; } })();
 function telaPlano(){
@@ -2167,6 +2180,9 @@ document.getElementById('nv-ic')?.addEventListener('click', () => {
   setTimeout(() => { if(sem) document.querySelector('[data-nuvem="abrir"]')?.click(); setTimeout(() => document.getElementById('nuvem-box')?.scrollIntoView({ block: 'start' }), 50); }, 0);
 });
 addEventListener('online', () => atualizarNuvemIcone()); addEventListener('offline', () => atualizarNuvemIcone());
+/* barra fina de progresso presa no topo depois que a faixa do treino sai da tela */
+function checarFixo(){ const b = document.querySelector('.tr-banda'); document.body.classList.toggle('tr-rolou', !!(b && document.querySelector('.tr-fixo') && b.getBoundingClientRect().bottom < 0)); }
+addEventListener('scroll', checarFixo, { passive: true });
 function render(){
   atualizarNuvemIcone();
   const telas = { inicio: telaHome, hoje: telaHoje, montar: telaMontar, historico: telaHistorico, plano: telaPlano, editor: telaEditor, gerador: telaGerador, metas: telaMetas };
@@ -2177,6 +2193,7 @@ function render(){
   $('#app').innerHTML = html;
   /* na aba Treino, o topo do app pega a cor do treino do dia (no celular) */
   const tb = aba === 'hoje' && tipoAtual(); document.body.classList.toggle('banda', !!tb);
+  document.body.classList.toggle('sem-menu', !db.configurado && aba === 'inicio');
   if(tb){ const [a1, a2] = tomDe(tb); document.body.style.setProperty('--t1', a1); document.body.style.setProperty('--t2', a2); }
   const navAba = (aba === 'editor' || aba === 'gerador' || aba === 'metas') ? 'plano' : aba === 'montar' ? 'inicio' : aba;
   document.querySelectorAll('nav.menu button').forEach(b => {
@@ -2186,6 +2203,7 @@ function render(){
   });
   const ib = $('#instalarBox'); if(ib) ib.style.display = pedidoInstalar ? 'inline-flex' : 'none';
   gerirTela();
+  checarFixo();
 }
 
 /* tema */
