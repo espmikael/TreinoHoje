@@ -859,13 +859,11 @@ const SUMICO = [[31, 4, 'Você está sendo procurado.', 'Me entregar'], [21, 3, 
 function sumicoInfo(){
   const ac = academia(), ult = ac[ac.length - 1]; if(!ult) return null;   // só musculação conta: corrida não zera
   const d = diasEntre(ult.data, new Date()), n = SUMICO.find(x => d >= x[0]); if(!n) return null;
-  const id = ult.id + ':' + n[1];
-  return db.sumicoOff === id ? null : { d, nivel: n[1], tit: n[2], bt: n[3], id };
+  return { d, nivel: n[1], tit: n[2] };
 }
 function cardSumico(s, prox){
   return `<section class="sm sm${s.nivel}" role="status">${s.nivel === 3 ? '<i class="sm-fita" aria-hidden="true"></i>' : ''}
-    <p class="sm-d">${s.d} dias sem treinar</p><h2 class="sm-t">${s.tit}</h2>
-    <div class="sm-bts"><button type="button" class="sm-p" data-tipo="${prox}" data-home="1">${s.bt}</button><button type="button" class="sm-s" data-acao="sumico-off" data-id="${esc(s.id)}">Me deixa</button></div></section>`;
+    <p class="sm-d">${s.d} dias sem treinar</p><h2 class="sm-t">${s.tit}</h2></section>`;
 }
 function telaHome(){
   if(!db.configurado) return telaBoasVindas();
@@ -1842,7 +1840,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v101 · dez/2026';
+const VERSAO = 'v102 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 let planoVista = (()=>{ try{ return localStorage.getItem('th-plano-vista') === 'galeria' ? 'galeria' : 'lista'; }catch(e){ return 'lista'; } })();
 function telaPlano(){
@@ -2583,7 +2581,6 @@ $('#app').addEventListener('click', e => {
     abrirEditor(null); render(); window.scrollTo(0, 0); return;
   }
   if(acao === 'bv-entrar'){ aba = 'plano'; planoSecao = 'ajustes'; render(); window.scrollTo(0, 0); setTimeout(() => { const b = document.querySelector('[data-nuvem="abrir"]'); if(b){ b.click(); setTimeout(() => document.getElementById('nuvem-box')?.scrollIntoView({ block: 'start' }), 50); } }, 0); return; }
-  if(acao === 'sumico-off'){ db.sumicoOff = el.dataset.id; save(); render(); return; }
   if(acao === 'volta-90'){ const ac = academia(), ult = ac[ac.length - 1], d = ult ? diasEntre(ult.data, new Date()) : 0, f = fatorVolta(d), menos = d >= 42; db.volta = { dia: diaISO(), f, menos }; save(); render(); toast(`Cargas a ${pctVolta(f)}${menos ? ' e 1 série a menos' : ''} só hoje`); return; }
   if(acao === 'ver-hist'){ aba = 'historico'; histEx = null; render(); window.scrollTo(0, 0); return; }
   if(acao === 'metas-editar'){ metasEditando = true; render(); return; }
