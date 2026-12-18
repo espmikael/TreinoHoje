@@ -666,8 +666,9 @@ function avisosDisponiveis(){
   if(ult && ac.length >= 3 && sem >= 10){
     const f = voltaAtiva() ? (db.volta.f || 0.9) : fatorVolta(sem), pc = pctVolta(f);
     const pq = sem >= 42 ? 'Depois de 6 semanas a força cai de verdade; voltar mais leve evita dor e lesão.' : sem >= 21 ? 'Depois de 3 semanas a força começa a cair; pegar leve evita dor e lesão.' : 'A força quase não caiu, mas pegar leve no primeiro treino evita dor forte nos dias seguintes.';
-    add({ k: 'volta', id: 'volta:' + ult.id, cor: 'ok', rot: 'Volta da pausa', tit: voltaAtiva() ? `Cargas a ${pc} ativadas para hoje` : `Comece com ${pc} das cargas`,
-      sub: voltaAtiva() ? 'Os campos do treino já vêm com a carga reduzida. Na próxima vez, volta ao normal.' : `${sem} dias parado. ${pq}`,
+    const menos = voltaAtiva() ? !!db.volta.menos : sem >= 42;
+    add({ k: 'volta', id: 'volta:' + ult.id, cor: 'ok', rot: 'Volta da pausa', tit: voltaAtiva() ? `Cargas a ${pc}${menos ? ' e 1 série a menos' : ''} hoje` : `Comece com ${pc} das cargas${menos ? ' e 1 série a menos' : ''}`,
+      sub: voltaAtiva() ? `Os campos do treino já vêm com a carga reduzida${menos ? ' e uma série a menos nos exercícios de 3 ou mais' : ''}. Na próxima vez, volta ao normal.` : `${sem} dias parado. ${pq}${menos ? ' Uma série a menos nos exercícios de 3 séries reduz a dor muscular dos dias seguintes.' : ''}`,
       acao: voltaAtiva() ? null : ['volta-90', `Usar cargas a ${pc}`] });
   }
   /* (R36) "dias sem treinar" não é mais um aviso separado: aparece no card do treino (pausaInfo) */
@@ -996,7 +997,8 @@ function montarDia(pl, t, rd){
   rd = { trocas: {}, extras: {}, avulsos: [], ...rd };
   return tr.ex.map(e => {
     const extra = rd.extras[e.id] || 0;
-    const base = { ...e, orig: e.id, base: e.series, series: e.series + extra, extra };
+    const corte = pl === plano() && voltaAtiva() && db.volta.menos && e.series >= 3 ? 1 : 0;   // volta de pausa longa: 1 série a menos onde há 3+
+    const base = { ...e, orig: e.id, base: e.series - corte, series: e.series - corte + extra, extra };
     const alt = rd.trocas[e.id] && BIB_ID[rd.trocas[e.id]];
     return alt ? { ...base, id: alt.id, nome: alt.nome, obs: '', trocado: true } : { ...base, trocado: false };
   }).concat((rd.avulsos || []).filter(id => BIB_ID[id]).map(id => {
@@ -1826,7 +1828,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v98 · dez/2026';
+const VERSAO = 'v99 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 let planoVista = (()=>{ try{ return localStorage.getItem('th-plano-vista') === 'galeria' ? 'galeria' : 'lista'; }catch(e){ return 'lista'; } })();
 function telaPlano(){
@@ -2567,7 +2569,7 @@ $('#app').addEventListener('click', e => {
     abrirEditor(null); render(); window.scrollTo(0, 0); return;
   }
   if(acao === 'bv-entrar'){ aba = 'plano'; planoSecao = 'ajustes'; render(); window.scrollTo(0, 0); setTimeout(() => { const b = document.querySelector('[data-nuvem="abrir"]'); if(b){ b.click(); setTimeout(() => document.getElementById('nuvem-box')?.scrollIntoView({ block: 'start' }), 50); } }, 0); return; }
-  if(acao === 'volta-90'){ const ac = academia(), ult = ac[ac.length - 1], f = fatorVolta(ult ? diasEntre(ult.data, new Date()) : 0); db.volta = { dia: diaISO(), f }; save(); render(); toast(`Cargas a ${pctVolta(f)} só no treino de hoje`); return; }
+  if(acao === 'volta-90'){ const ac = academia(), ult = ac[ac.length - 1], d = ult ? diasEntre(ult.data, new Date()) : 0, f = fatorVolta(d), menos = d >= 42; db.volta = { dia: diaISO(), f, menos }; save(); render(); toast(`Cargas a ${pctVolta(f)}${menos ? ' e 1 série a menos' : ''} só hoje`); return; }
   if(acao === 'ver-hist'){ aba = 'historico'; histEx = null; render(); window.scrollTo(0, 0); return; }
   if(acao === 'metas-editar'){ metasEditando = true; render(); return; }
   if(acao === 'metas-pronto'){ metasEditando = false; render(); return; }
