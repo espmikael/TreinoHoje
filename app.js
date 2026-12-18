@@ -653,16 +653,22 @@ function intervaloNormal(){
   return { media: gaps.reduce((a, b) => a + b, 0) / gaps.length, maior: Math.max(...gaps) };
 }
 function voltaAtiva(){ return db.volta && db.volta.dia === diaISO(); }
-const kgVolta = kg => { const n = num(kg); return n ? String(Math.round(n * 0.9 * 2) / 2) : kg; };
+/* quanto mais tempo parado, mais leve a volta. Força quase não cai nas 3 primeiras semanas
+   (o corte ali é para evitar dor muscular); depois disso a perda fica real. */
+function fatorVolta(dias){ return dias >= 84 ? 0.7 : dias >= 42 ? 0.8 : dias >= 21 ? 0.85 : 0.9; }
+const pctVolta = f => Math.round(f * 100) + '%';
+const kgVolta = kg => { const n = num(kg), f = db.volta?.f || 0.9; return n ? String(Math.round(n * f * 2) / 2) : kg; };
 function avisosDisponiveis(){
   const out = [], off = db.avisosOff || {}, ac = academia(), ult = ac[ac.length - 1];
   const add = a => { if(!off[a.k]) out.push(a); };
   const sem = ult ? diasEntre(ult.data, new Date()) : 0;
   /* 1 · volta da pausa / dias sem treinar */
   if(ult && ac.length >= 3 && sem >= 10){
-    add({ k: 'volta', id: 'volta:' + ult.id, cor: 'ok', rot: 'Volta da pausa', tit: voltaAtiva() ? 'Cargas a 90% ativadas para hoje' : 'Comece com 90% das cargas',
-      sub: voltaAtiva() ? 'Os campos do treino já vêm com a carga reduzida. Na próxima vez, volta ao normal.' : `${sem} dias parado. Pegar leve no primeiro treino evita dor e lesão.`,
-      acao: voltaAtiva() ? null : ['volta-90', 'Usar cargas a 90%'] });
+    const f = voltaAtiva() ? (db.volta.f || 0.9) : fatorVolta(sem), pc = pctVolta(f);
+    const pq = sem >= 42 ? 'Depois de 6 semanas a força cai de verdade; voltar mais leve evita dor e lesão.' : sem >= 21 ? 'Depois de 3 semanas a força começa a cair; pegar leve evita dor e lesão.' : 'A força quase não caiu, mas pegar leve no primeiro treino evita dor forte nos dias seguintes.';
+    add({ k: 'volta', id: 'volta:' + ult.id, cor: 'ok', rot: 'Volta da pausa', tit: voltaAtiva() ? `Cargas a ${pc} ativadas para hoje` : `Comece com ${pc} das cargas`,
+      sub: voltaAtiva() ? 'Os campos do treino já vêm com a carga reduzida. Na próxima vez, volta ao normal.' : `${sem} dias parado. ${pq}`,
+      acao: voltaAtiva() ? null : ['volta-90', `Usar cargas a ${pc}`] });
   }
   /* (R36) "dias sem treinar" não é mais um aviso separado: aparece no card do treino (pausaInfo) */
   /* 2 · sinal de cansaço: 3+ exercícios abaixo da última vez */
@@ -1820,7 +1826,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v97 · dez/2026';
+const VERSAO = 'v98 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 let planoVista = (()=>{ try{ return localStorage.getItem('th-plano-vista') === 'galeria' ? 'galeria' : 'lista'; }catch(e){ return 'lista'; } })();
 function telaPlano(){
@@ -2561,7 +2567,7 @@ $('#app').addEventListener('click', e => {
     abrirEditor(null); render(); window.scrollTo(0, 0); return;
   }
   if(acao === 'bv-entrar'){ aba = 'plano'; planoSecao = 'ajustes'; render(); window.scrollTo(0, 0); setTimeout(() => { const b = document.querySelector('[data-nuvem="abrir"]'); if(b){ b.click(); setTimeout(() => document.getElementById('nuvem-box')?.scrollIntoView({ block: 'start' }), 50); } }, 0); return; }
-  if(acao === 'volta-90'){ db.volta = { dia: diaISO() }; save(); render(); toast('Cargas a 90% só no treino de hoje'); return; }
+  if(acao === 'volta-90'){ const ac = academia(), ult = ac[ac.length - 1], f = fatorVolta(ult ? diasEntre(ult.data, new Date()) : 0); db.volta = { dia: diaISO(), f }; save(); render(); toast(`Cargas a ${pctVolta(f)} só no treino de hoje`); return; }
   if(acao === 'ver-hist'){ aba = 'historico'; histEx = null; render(); window.scrollTo(0, 0); return; }
   if(acao === 'metas-editar'){ metasEditando = true; render(); return; }
   if(acao === 'metas-pronto'){ metasEditando = false; render(); return; }
