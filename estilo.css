@@ -1354,3 +1354,26 @@ body.tr-rolou .tr-fixo{transform:none}
   html body .hm-hero.com-painel .hm-h-meta span{font-size:13.5px;padding:5px 11px}
 }
 html body .bv .bv-btn{width:100%!important;max-width:none!important}
+
+/* R44 — aviso de sumiço */
+.sm{position:relative;overflow:hidden;margin:0 0 14px;padding:16px 18px;border-radius:20px;background:var(--surface);border:1.5px solid #4a4843;grid-column:1/-1}
+.sm-d{margin:0;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#e8b46a}
+.sm-t{margin:6px 0 0;font-size:24px;line-height:1.08;font-weight:900;color:var(--ink)}
+.sm2 .sm-t,.sm3 .sm-t{color:#f3efe6}.sm2 .sm-s,.sm3 .sm-s{color:#b9b3a6}
+.sm-bts{display:flex;align-items:center;gap:6px;margin-top:12px}
+.sm-p{padding:10px 16px;border:0;border-radius:12px;background:var(--brand);color:var(--brand-ink);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.sm-s{padding:10px 12px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.sm2{background:#2e2817;border-color:#6b5520}.sm2 .sm-d{color:#f0c050}.sm2 .sm-t{font-size:27px}
+.sm3{background:#331d14;border-color:#8a3a1f;padding-top:22px}.sm3 .sm-d{color:#ff8a5b}.sm3 .sm-t{font-size:30px;text-transform:uppercase;letter-spacing:-.01em}
+.sm-fita{position:absolute;left:-20px;right:-20px;top:0;height:10px;background:repeating-linear-gradient(-45deg,#f0c050 0 14px,#1c1c1b 14px 28px);opacity:.9}
+.sm4{background:#3a0f0c;border:2px solid #d7261b;box-shadow:0 0 0 4px rgba(215,38,27,.18),0 0 40px rgba(215,38,27,.35)}
+.sm4 .sm-d{color:#ff5a4a}.sm4 .sm-t{font-size:34px;text-transform:uppercase;letter-spacing:-.02em;color:#fff}
+.sm4 .sm-p{background:#ff5a4a;color:#fff}.sm4 .sm-s{color:#ffb3a8}
+@media (prefers-reduced-motion:no-preference){
+  .sm3 .sm-t{animation:sm-treme 2.4s ease-in-out infinite}
+  .sm4 .sm-t{animation:sm-treme2 .9s ease-in-out infinite}
+  .sm4{animation:sm-pulsa 1.8s ease-in-out infinite}
+}
+@keyframes sm-treme{0%,86%,100%{transform:none}88%{transform:translateX(-2px) rotate(-.6deg)}90%{transform:translateX(2px) rotate(.6deg)}92%{transform:translateX(-2px)}94%{transform:translateX(1px)}}
+@keyframes sm-treme2{0%,100%{transform:none}20%{transform:translate(-1.5px,.5px) rotate(-.5deg)}40%{transform:translate(1.5px,-.5px) rotate(.5deg)}60%{transform:translate(-1px,0)}80%{transform:translate(1px,.5px)}}
+@keyframes sm-pulsa{0%,100%{box-shadow:0 0 0 4px rgba(215,38,27,.18),0 0 30px rgba(215,38,27,.25)}50%{box-shadow:0 0 0 6px rgba(215,38,27,.28),0 0 55px rgba(215,38,27,.5)}}

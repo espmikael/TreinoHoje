@@ -854,6 +854,19 @@ function montarComecar(){
   escolherTipo(LIVRE, retroAberto && retroData ? retroData : null);
   mont = null; montBusca = ''; montFiltro = 'tudo'; aba = 'hoje'; save(); render(); window.scrollTo(0, 0);
 }
+/* R44 · aviso de sumiço: de brincadeira, piora conforme os dias sem treinar */
+const SUMICO = [[31, 4, 'Você está sendo procurado.', 'Me entregar'], [21, 3, 'Quase um mês. Tá de brincadeira?', 'Treinar hoje'], [14, 2, 'Duas semanas. Sério?', 'Treinar hoje'], [7, 1, 'Ué. O que houve?', 'Treinar hoje']];
+function sumicoInfo(){
+  const ult = db.sessoes[db.sessoes.length - 1]; if(!ult) return null;
+  const d = diasEntre(ult.data, new Date()), n = SUMICO.find(x => d >= x[0]); if(!n) return null;
+  const id = ult.id + ':' + n[1];
+  return db.sumicoOff === id ? null : { d, nivel: n[1], tit: n[2], bt: n[3], id };
+}
+function cardSumico(s, prox){
+  return `<section class="sm sm${s.nivel}" role="status">${s.nivel === 3 ? '<i class="sm-fita" aria-hidden="true"></i>' : ''}
+    <p class="sm-d">${s.d} dias sem treinar</p><h2 class="sm-t">${s.tit}</h2>
+    <div class="sm-bts"><button type="button" class="sm-p" data-tipo="${prox}" data-home="1">${s.bt}</button><button type="button" class="sm-s" data-acao="sumico-off" data-id="${esc(s.id)}">Me deixa</button></div></section>`;
+}
 function telaHome(){
   if(!db.configurado) return telaBoasVindas();
   const rot = rotacao();
@@ -886,11 +899,12 @@ function telaHome(){
       return `<button type="button" class="hm-alt" data-tipo="${k}" data-home="1" style="--c:${tomDe(k)[0]}"><span class="hm-alt-img">${k === 'corrida' ? IC_TENIS : ex ? fotoEx(ex.id) : `<b>${esc(k)}</b>`}</span><b>${k === 'corrida' ? 'Corrida' : 'Treino ' + esc(k)}</b><small>${quandoFoi(k)}</small></button>`;
     }).join('') +
       `<button type="button" class="hm-alt hm-alt-mais${retroAberto ? ' on' : ''}" data-acao="mais" aria-label="Treino personalizado ou de outro dia" aria-haspopup="dialog">${IC.mais || '+'}</button>`;
-    const pz = !outroDia && !feitoHoje && db.sessoes.length ? pausaInfo() : null;
-    const rotulo = outroDia ? 'Lançar treino de ' + fmtDia(retroData) : feitoHoje ? 'Treino de hoje feito ✓ · próximo' : !db.sessoes.length ? 'Primeiro treino' : pz ? rotuloPausa(pz) : hojeTxt + avisoPausaRotulo();
+    const sm = !outroDia && !feitoHoje ? sumicoInfo() : null;
+    const pz = !sm && !outroDia && !feitoHoje && db.sessoes.length ? pausaInfo() : null;
+    const rotulo = outroDia ? 'Lançar treino de ' + fmtDia(retroData) : feitoHoje ? 'Treino de hoje feito ✓ · próximo' : !db.sessoes.length ? 'Primeiro treino' : pz ? rotuloPausa(pz) : hojeTxt + (sm ? '' : avisoPausaRotulo());
     const q = quandoFoi(prox);
     const pnP = painelTreino(prox);
-    principal = `<section class="hm-hero${feitoHoje && !outroDia ? ' feito' : ''}${pnP ? ' com-painel' : ''}" style="${estiloTom(prox)}">${pnP}<div class="hm-h-txt">
+    principal = (sm ? cardSumico(sm, prox) : '') + `<section class="hm-hero${feitoHoje && !outroDia ? ' feito' : ''}${pnP ? ' com-painel' : ''}" style="${estiloTom(prox)}">${pnP}<div class="hm-h-txt">
       <p class="hm-h-rot${pz ? ' pausa' : ''}">${rotulo}</p>
       <h1 class="hm-h-tit">Treino ${esc(prox)}</h1>
       ${tr.foco ? `<p class="hm-h-foco">${esc(tr.foco)}</p>` : ''}
@@ -1828,7 +1842,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v99 · dez/2026';
+const VERSAO = 'v100 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 let planoVista = (()=>{ try{ return localStorage.getItem('th-plano-vista') === 'galeria' ? 'galeria' : 'lista'; }catch(e){ return 'lista'; } })();
 function telaPlano(){
@@ -2569,6 +2583,7 @@ $('#app').addEventListener('click', e => {
     abrirEditor(null); render(); window.scrollTo(0, 0); return;
   }
   if(acao === 'bv-entrar'){ aba = 'plano'; planoSecao = 'ajustes'; render(); window.scrollTo(0, 0); setTimeout(() => { const b = document.querySelector('[data-nuvem="abrir"]'); if(b){ b.click(); setTimeout(() => document.getElementById('nuvem-box')?.scrollIntoView({ block: 'start' }), 50); } }, 0); return; }
+  if(acao === 'sumico-off'){ db.sumicoOff = el.dataset.id; save(); render(); return; }
   if(acao === 'volta-90'){ const ac = academia(), ult = ac[ac.length - 1], d = ult ? diasEntre(ult.data, new Date()) : 0, f = fatorVolta(d), menos = d >= 42; db.volta = { dia: diaISO(), f, menos }; save(); render(); toast(`Cargas a ${pctVolta(f)}${menos ? ' e 1 série a menos' : ''} só hoje`); return; }
   if(acao === 'ver-hist'){ aba = 'historico'; histEx = null; render(); window.scrollTo(0, 0); return; }
   if(acao === 'metas-editar'){ metasEditando = true; render(); return; }
