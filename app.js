@@ -857,7 +857,7 @@ function montarComecar(){
 /* R44 · aviso de sumiço: de brincadeira, piora conforme os dias sem treinar */
 const SUMICO = [[31, 4, 'Você está sendo procurado.', 'Me entregar'], [21, 3, 'Quase um mês. Tá de brincadeira?', 'Treinar hoje'], [14, 2, 'Duas semanas. Sério?', 'Treinar hoje'], [7, 1, 'Ué. O que houve?', 'Treinar hoje']];
 function sumicoInfo(){
-  const ult = db.sessoes[db.sessoes.length - 1]; if(!ult) return null;
+  const ac = academia(), ult = ac[ac.length - 1]; if(!ult) return null;   // só musculação conta: corrida não zera
   const d = diasEntre(ult.data, new Date()), n = SUMICO.find(x => d >= x[0]); if(!n) return null;
   const id = ult.id + ':' + n[1];
   return db.sumicoOff === id ? null : { d, nivel: n[1], tit: n[2], bt: n[3], id };
@@ -1842,7 +1842,7 @@ function telaHistorico(){
 /* =========================================================
    PLANO + EDITOR + GERADOR
    ========================================================= */
-const VERSAO = 'v100 · dez/2026';
+const VERSAO = 'v101 · dez/2026';
 let planoSecao = 'plano';      // plano | ajustes
 let planoVista = (()=>{ try{ return localStorage.getItem('th-plano-vista') === 'galeria' ? 'galeria' : 'lista'; }catch(e){ return 'lista'; } })();
 function telaPlano(){
